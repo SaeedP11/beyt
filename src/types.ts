@@ -360,6 +360,14 @@ export interface PlayerFeatures {
   matchSubtitle?: FeatureState;
   /** "Add audio file" and remove added audio actions in Audio menu. Default: true */
   addAudio?: FeatureState;
+  /** UI language switcher row in General Settings. Default: true */
+  languageSettings?: FeatureState;
+  /** Theme switcher row in General Settings. Default: true */
+  themeSettings?: FeatureState;
+  /** Default video player row in General Settings (only shown when OS/runtime supports it). Default: true */
+  defaultPlayerSettings?: FeatureState;
+  /** Hardware decoding row in Playback Settings (only shown on desktop Tauri). Default: true */
+  hardwareDecodingSettings?: FeatureState;
   /** Learning tab in Settings dialog/page. Default: true */
   learningSettings?: FeatureState;
   /** Anki tab in Settings dialog/page. Default: true */

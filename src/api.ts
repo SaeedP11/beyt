@@ -14,5 +14,9 @@ export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in
  *  library browses the phone's storage itself. */
 export const isAndroid = isTauri && navigator.userAgent.includes("Android");
 
+/** Whether the current OS and runtime support registering Beyt as the system's default video player. */
+export const supportsDefaultPlayer =
+  isTauri && typeof navigator !== "undefined" && (isAndroid || /Linux/i.test(navigator.userAgent));
+
 export const api: typeof tauriApi = isTauri ? tauriApi : webApi;
 export const events: typeof tauriEvents = isTauri ? tauriEvents : webEvents;

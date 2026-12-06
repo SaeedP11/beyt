@@ -11,7 +11,7 @@ import { SelectButton } from "primereact/selectbutton";
 import { Slider } from "primereact/slider";
 import { type ReactNode, createContext, useContext, useEffect, useState } from "react";
 
-import { type Brightness, api, isAndroid, isTauri } from "../api";
+import { type Brightness, api, isAndroid, isTauri, supportsDefaultPlayer } from "../api";
 import { isActionDisabled, isActionVisible, isFeatureVisible, isSettingsSectionVisible } from "../features";
 import { player } from "../hooks";
 import { type StringKey, languageName, t } from "../i18n";
@@ -103,7 +103,7 @@ export function SettingsDialog({ visible, section, onSection, onHide }: Props) {
             </button>
           ))}
         </nav>
-        <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto py-4 ${sheet ? "px-5" : "px-4 sm:px-6"}`}>
+        <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden py-4 ${sheet ? "px-5" : "px-4 sm:px-6"}`}>
           <h2 className="mb-2 text-lg font-semibold">{t(SECTIONS.find((s) => s.id === activeSection)!.label)}</h2>
           <SectionContent section={activeSection} />
         </div>
@@ -171,11 +171,11 @@ function Row({ label, hint, stack, children }: { label: string; hint?: string; s
   }
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-ink-700/70 py-4 last:border-b-0">
-      <div className="min-w-48 flex-1">
+      <div className="min-w-[min(12rem,100%)] flex-1">
         <div className="text-sm font-medium text-zinc-100">{label}</div>
         {hint && <div className="mt-0.5 text-xs leading-relaxed text-zinc-400">{hint}</div>}
       </div>
-      <div className="flex shrink-0 items-center gap-3">{children}</div>
+      <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">{children}</div>
     </div>
   );
 }
@@ -202,9 +202,9 @@ function SliderValue({
 }) {
   const wide = useWide();
   return (
-    <div className={`flex items-center gap-3 ${wide("w-56 sm:w-64")}`} dir="ltr">
+    <div className={`flex items-center gap-3 ${wide("w-full max-w-full sm:w-64")}`} dir="ltr">
       <Slider value={value} min={min} max={max} step={step} onChange={(e) => onChange(e.value as number)} className="flex-1" />
-      <span className="w-14 text-end text-sm tabular-nums text-zinc-300">{format(value)}</span>
+      <span className="w-14 shrink-0 text-end text-sm tabular-nums text-zinc-300">{format(value)}</span>
     </div>
   );
 }
@@ -246,12 +246,17 @@ function General() {
   const s = useSettings();
   const wide = useWide();
   const compact = useContext(Compact);
+  const { features } = useBeytUi();
+  const showLanguage = isFeatureVisible(features, "languageSettings");
+  const showTheme = isFeatureVisible(features, "themeSettings");
+  const showDefaultPlayer = supportsDefaultPlayer && isFeatureVisible(features, "defaultPlayerSettings");
   const [isDefault, setIsDefault] = useState<boolean | null>(null);
   const [settingDefault, setSettingDefault] = useState(false);
 
   useEffect(() => {
+    if (!showDefaultPlayer) return;
     void api.isDefaultPlayer().then(setIsDefault, () => setIsDefault(false));
-  }, []);
+  }, [showDefaultPlayer]);
 
   const handleMakeDefault = async () => {
     setSettingDefault(true);
@@ -273,60 +278,68 @@ function General() {
 
   return (
     <>
-      <Group>
-        <Row label={t("uiLanguage")} hint={t("uiLanguageHint")} stack>
-          <Dropdown
-            transitionOptions={popupMotions.connected}
-            value={s.uiLanguage ?? "system"}
-            options={[
-              { label: t("systemLanguage"), value: "system" },
-              { label: "English", value: "en" },
-              { label: "فارسی", value: "fa" },
-            ]}
-            onChange={(e) => updateSettings({ uiLanguage: e.value === "system" ? null : e.value })}
-            className={wide("w-48")}
-          />
-        </Row>
-        <Row label={t("theme")} hint={t("themeHint")} stack>
-          <SelectButton
-            value={s.theme ?? "system"}
-            options={[
-              { label: t("themeSystem"), value: "system", icon: "pi pi-desktop" },
-              { label: t("themeLight"), value: "light", icon: "pi pi-sun" },
-              { label: t("themeDark"), value: "dark", icon: "pi pi-moon" },
-            ]}
-            itemTemplate={(o: { label: string; icon: string }) => (
-              <span className="flex items-center justify-center gap-2">
-                <i className={`${o.icon} text-sm`} />
-                {o.label}
-              </span>
-            )}
-            onChange={(e) => e.value && updateSettings({ theme: e.value === "system" ? null : e.value })}
-            allowEmpty={false}
-            className={compact ? "flex w-full" : ""}
-            pt={{ button: { className: `py-2 px-3 text-sm ${compact ? "flex-1" : ""}` } }}
-          />
-        </Row>
-      </Group>
-      <Group>
-        <Row label={t("defaultVideoPlayer")} hint={t("defaultVideoPlayerHint")}>
-          {isDefault ? (
-            <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-400">
-              <i className="pi pi-check-circle" />
-              {t("isDefaultPlayerLabel")}
-            </span>
-          ) : (
-            <Button
-              label={t("setDefaultPlayerAction")}
-              icon="pi pi-check"
-              size="small"
-              outlined
-              loading={settingDefault}
-              onClick={() => void handleMakeDefault()}
-            />
+      {(showLanguage || showTheme) && (
+        <Group>
+          {showLanguage && (
+            <Row label={t("uiLanguage")} hint={t("uiLanguageHint")} stack>
+              <Dropdown
+                transitionOptions={popupMotions.connected}
+                value={s.uiLanguage ?? "system"}
+                options={[
+                  { label: t("systemLanguage"), value: "system" },
+                  { label: "English", value: "en" },
+                  { label: "فارسی", value: "fa" },
+                ]}
+                onChange={(e) => updateSettings({ uiLanguage: e.value === "system" ? null : e.value })}
+                className={wide("w-full max-w-full sm:w-48")}
+              />
+            </Row>
           )}
-        </Row>
-      </Group>
+          {showTheme && (
+            <Row label={t("theme")} hint={t("themeHint")} stack>
+              <SelectButton
+                value={s.theme ?? "system"}
+                options={[
+                  { label: t("themeSystem"), value: "system", icon: "pi pi-desktop" },
+                  { label: t("themeLight"), value: "light", icon: "pi pi-sun" },
+                  { label: t("themeDark"), value: "dark", icon: "pi pi-moon" },
+                ]}
+                itemTemplate={(o: { label: string; icon: string }) => (
+                  <span className="flex items-center justify-center gap-2">
+                    <i className={`${o.icon} text-sm`} />
+                    {o.label}
+                  </span>
+                )}
+                onChange={(e) => e.value && updateSettings({ theme: e.value === "system" ? null : e.value })}
+                allowEmpty={false}
+                className={compact ? "flex w-full" : "flex max-w-full flex-wrap"}
+                pt={{ button: { className: `py-2 px-3 text-sm ${compact ? "flex-1" : ""}` } }}
+              />
+            </Row>
+          )}
+        </Group>
+      )}
+      {showDefaultPlayer && (
+        <Group>
+          <Row label={t("defaultVideoPlayer")} hint={t("defaultVideoPlayerHint")}>
+            {isDefault ? (
+              <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+                <i className="pi pi-check-circle" />
+                {t("isDefaultPlayerLabel")}
+              </span>
+            ) : (
+              <Button
+                label={t("setDefaultPlayerAction")}
+                icon="pi pi-check"
+                size="small"
+                outlined
+                loading={settingDefault}
+                onClick={() => void handleMakeDefault()}
+              />
+            )}
+          </Row>
+        </Group>
+      )}
       <Group>
         <Row label={t("resumePlayback")} hint={t("resumeHint")}>
           <Switch name="resumePlayback" />
@@ -353,12 +366,16 @@ function General() {
 function Playback() {
   const s = useSettings();
   const wide = useWide();
+  const { features } = useBeytUi();
+  const showHwdec = isTauri && !isAndroid && isFeatureVisible(features, "hardwareDecodingSettings");
   return (
     <>
       <Group>
-        <Row label={t("hwdec")} hint={t("hwdecHint")}>
-          <InputSwitch checked={s.hwdec !== "no"} onChange={(e) => updateSettings({ hwdec: e.value ? "auto-safe" : "no" })} />
-        </Row>
+        {showHwdec && (
+          <Row label={t("hwdec")} hint={t("hwdecHint")}>
+            <InputSwitch checked={s.hwdec !== "no"} onChange={(e) => updateSettings({ hwdec: e.value ? "auto-safe" : "no" })} />
+          </Row>
+        )}
         <Row label={t("defaultSpeed")} stack>
           <Dropdown
             transitionOptions={popupMotions.connected}
@@ -437,24 +454,25 @@ function StyleCard({ title, value, onChange }: { title: string; value: SubtitleD
   const set = (patch: Partial<SubtitleDefault>) => onChange({ ...value, ...patch });
   const compact = useContext(Compact);
   return (
-    <div className={compact ? "rounded-2xl border border-ink-700/60 bg-ink-900 p-4" : "rounded-xl border border-ink-700 bg-ink-850 p-3"}>
+    <div className={compact ? "rounded-2xl border border-ink-700/60 bg-ink-900 p-4" : "min-w-0 rounded-xl border border-ink-700 bg-ink-850 p-3"}>
       <div className="mb-3 text-sm font-semibold">{title}</div>
-      <div className="grid grid-cols-[5rem_1fr] items-center gap-x-3 gap-y-3 text-sm">
+      <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 text-sm">
         <span className="text-zinc-400">{t("position")}</span>
         <SelectButton
           value={value.position}
           options={(["bottom", "top"] as Position[]).map((v) => ({ label: t(v), value: v }))}
           onChange={(e) => e.value && set({ position: e.value })}
           allowEmpty={false}
+          className="flex max-w-full flex-wrap"
           pt={{ button: { className: "py-1 px-2.5 text-xs" } }}
         />
         <span className="text-zinc-400">{t("size")}</span>
-        <div className="flex items-center gap-2" dir="ltr">
+        <div className="flex min-w-0 items-center gap-2" dir="ltr">
           <Slider value={value.size} min={16} max={64} onChange={(e) => set({ size: e.value as number })} className="flex-1" />
-          <span className="w-6 text-end tabular-nums text-zinc-400">{value.size}</span>
+          <span className="w-6 shrink-0 text-end tabular-nums text-zinc-400">{value.size}</span>
         </div>
         <span className="text-zinc-400">{t("color")}</span>
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <ColorPicker value={value.color.replace("#", "")} onChange={(e) => typeof e.value === "string" && set({ color: `#${e.value}` })} transitionOptions={popupMotions.connected} />
           <label className="flex cursor-pointer items-center gap-2 text-xs">
             <Checkbox checked={value.boxed} onChange={(e) => set({ boxed: !!e.checked })} />
@@ -483,16 +501,16 @@ function Subtitles() {
             options={LANGUAGES.map((code) => ({ label: languageName(code), value: code }))}
             onChange={(e) => updateSettings({ preferredLanguages: e.value })}
             display="chip"
-            className={wide("w-64")}
+            className={wide("w-full max-w-full sm:w-64")}
           />
         </Row>
       </Group>
       <Group>
         <Row label={t("fontPersian")} hint={t("fontHint")} stack>
-          <Dropdown value={s.fontPersian} options={PERSIAN_FONTS} editable onChange={(e) => updateSettings({ fontPersian: e.value })} className={wide("w-56")} transitionOptions={popupMotions.connected} />
+          <Dropdown value={s.fontPersian} options={PERSIAN_FONTS} editable onChange={(e) => updateSettings({ fontPersian: e.value })} className={wide("w-full max-w-full sm:w-56")} transitionOptions={popupMotions.connected} />
         </Row>
         <Row label={t("fontLatin")} stack>
-          <Dropdown value={s.fontLatin} options={LATIN_FONTS} editable onChange={(e) => updateSettings({ fontLatin: e.value })} className={wide("w-56")} transitionOptions={popupMotions.connected} />
+          <Dropdown value={s.fontLatin} options={LATIN_FONTS} editable onChange={(e) => updateSettings({ fontLatin: e.value })} className={wide("w-full max-w-full sm:w-56")} transitionOptions={popupMotions.connected} />
         </Row>
       </Group>
       <Group>
@@ -512,7 +530,7 @@ function Subtitles() {
       <div className={compact ? "" : "pt-4"}>
         <div className={compact ? "px-4 text-xs font-semibold uppercase tracking-wider text-accent" : "text-sm font-medium"}>{t("defaultStyles")}</div>
         <div className={`mb-3 text-xs text-zinc-400 ${compact ? "mt-1 px-4" : ""}`}>{t("defaultStylesHint")}</div>
-        <div className="grid gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <StyleCard title={languageName("fa")} value={s.subtitleDefaults.fa} onChange={setDefault("fa")} />
           <StyleCard title={languageName("en")} value={s.subtitleDefaults.en} onChange={setDefault("en")} />
           <StyleCard title={t("otherLanguages")} value={s.subtitleDefaults.other} onChange={setDefault("other")} />
@@ -589,10 +607,10 @@ function Anki() {
     <>
       <Group>
         <Row label={t("ankiUrl")} hint={t("ankiUrlHint")} stack>
-          <InputText value={s.ankiUrl} onChange={(e) => updateSettings({ ankiUrl: e.target.value })} className={wide("w-64")} dir="ltr" />
+          <InputText value={s.ankiUrl} onChange={(e) => updateSettings({ ankiUrl: e.target.value })} className={wide("w-full max-w-full sm:w-64")} dir="ltr" />
         </Row>
         <Row label={t("ankiDeck")} stack>
-          <InputText value={s.ankiDeck} onChange={(e) => updateSettings({ ankiDeck: e.target.value })} className={wide("w-64")} />
+          <InputText value={s.ankiDeck} onChange={(e) => updateSettings({ ankiDeck: e.target.value })} className={wide("w-full max-w-full sm:w-64")} />
         </Row>
       </Group>
       <div className={`flex flex-wrap items-center gap-3 ${compact ? "" : "pt-4"}`}>
@@ -666,9 +684,9 @@ function Shortcuts() {
               return (
                 <div
                   key={a.id}
-                  className={`flex items-center gap-3 ${compact ? "min-h-14 py-1.5 ps-4 pe-2" : "border-b border-ink-700/70 py-2 last:border-b-0"} ${disabled ? "opacity-50" : ""}`}
+                  className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${compact ? "min-h-14 py-1.5 ps-4 pe-2" : "border-b border-ink-700/70 py-2 last:border-b-0"} ${disabled ? "opacity-50" : ""}`}
                 >
-                  <span className="flex-1 text-sm">{t(`act_${a.id}` as StringKey)}</span>
+                  <span className="min-w-0 flex-1 text-sm">{t(`act_${a.id}` as StringKey)}</span>
                   {recording === a.id ? (
                     <span className="animate-pulse rounded-md border border-accent px-2 py-0.5 text-xs text-accent">{t("pressKey")}</span>
                   ) : (
@@ -745,7 +763,7 @@ function Data() {
     <>
       <Group>
         <Row label={t("dataFolder")} stack>
-          <code className={`truncate rounded bg-ink-800 px-2 py-1 text-xs ${compact ? "min-w-0 flex-1" : "max-w-80"}`} dir="ltr" title={dataDir}>
+          <code className={`truncate rounded bg-ink-800 px-2 py-1 text-xs ${compact ? "min-w-0 flex-1" : "min-w-0 max-w-full sm:max-w-80"}`} dir="ltr" title={dataDir}>
             {dataDir}
           </code>
           <Button icon="pi pi-copy" rounded text severity="secondary" aria-label="Copy" onClick={() => void navigator.clipboard.writeText(dataDir)} />

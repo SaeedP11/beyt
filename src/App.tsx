@@ -27,7 +27,7 @@ import { hasHardKeyboard, player, useLang } from "./hooks";
 import { type Lang, getLang, t } from "./i18n";
 import { type Action, bindingTable, eventKey, keyParts, keysFor } from "./keymap";
 import { popupMotions } from "./motion";
-import { clampMargin, getSettings, loadSettings, marginKey, updateSettings, useSettings } from "./settings";
+import { clampMargin, getSettings, loadSettings, marginKey, type Settings, updateSettings, useSettings } from "./settings";
 import type { BeytColor, Theme } from "./theme";
 import type { PlayerFeatures } from "./types";
 import { fmtTime, setToastHandler, toast } from "./ui";
@@ -294,6 +294,15 @@ export function App({
       }
     })();
   }, [play]);
+
+  useEffect(() => {
+    const patch: Partial<Settings> = {};
+    if (theme !== undefined) patch.theme = theme;
+    if (locale !== undefined) patch.uiLanguage = locale;
+    if (Object.keys(patch).length > 0) {
+      updateSettings(patch);
+    }
+  }, [theme, locale]);
 
   // ---------- controls auto-hide ----------
 
