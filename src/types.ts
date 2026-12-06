@@ -48,6 +48,11 @@ export interface TrackUpdate {
   track: Track;
 }
 
+export interface BufferedRange {
+  start: number;
+  end: number;
+}
+
 /** The `playback` event payload. */
 export interface Playback {
   time: number;
@@ -55,6 +60,8 @@ export interface Playback {
   speed: number;
   duration: number;
   eof: boolean;
+  /** Ready downloaded/buffered time ranges in seconds, when supported by the backend/media. */
+  buffered?: BufferedRange[];
 }
 
 export interface FolderEntry {

@@ -2,7 +2,7 @@
 // `playback` events the Rust core sends, so the overlay and the controls
 // behave identically.
 
-import type { Aspect, Playback } from "../types";
+import type { Aspect, BufferedRange, Playback } from "../types";
 
 type Listener<T> = (payload: T) => void;
 
@@ -75,9 +75,24 @@ class Engine {
     v.style.cssText = "width:100%;height:100%;background:#000;display:block";
     this.video = v;
     const emit = () => this.emit();
-    for (const e of ["play", "pause", "seeked", "ratechange", "durationchange", "loadedmetadata", "ended", "volumechange"]) {
+    for (const e of [
+      "play",
+      "pause",
+      "seeked",
+      "ratechange",
+      "durationchange",
+      "loadedmetadata",
+      "loadeddata",
+      "ended",
+      "volumechange",
+      "emptied",
+    ]) {
       v.addEventListener(e, emit);
     }
+    // Emit buffered chunk progress at most ~4Hz so downloading segments show on the timeline even when paused.
+    v.addEventListener("progress", () => {
+      if (performance.now() - this.lastEmit > 250) this.emit();
+    });
     const startLoading = () => this.setLoading(true);
     const stopLoading = () => this.setLoading(false);
     for (const e of ["loadstart", "waiting", "stalled", "seeking"]) {
@@ -131,14 +146,29 @@ class Engine {
     for (const fn of this.qualityListeners) fn();
   }
 
+  private readBuffered(): BufferedRange[] {
+    const tr = this.video.buffered;
+    const ranges: BufferedRange[] = [];
+    for (let i = 0; i < tr.length; i++) {
+      const start = tr.start(i);
+      const end = tr.end(i);
+      if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
+        ranges.push({ start, end });
+      }
+    }
+    return ranges;
+  }
+
   snapshot(): Playback {
     const v = this.video;
+    const buffered = this.readBuffered();
     return {
       time: v.currentTime || 0,
       paused: v.paused,
       speed: v.playbackRate,
       duration: Number.isFinite(v.duration) ? v.duration : 0,
       eof: v.ended,
+      ...(buffered.length > 0 ? { buffered } : {}),
     };
   }
 

@@ -114,6 +114,7 @@
   --beyt-chrome-top-bg: linear-gradient(to bottom, rgb(0 0 0 / 0.75), transparent);
   --beyt-chrome-bottom-bg: linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.5) 50%, transparent);
   --beyt-seek-track: rgb(255 255 255 / 0.25);
+  --beyt-seek-buffered: rgb(255 255 255 / 0.38);
   --beyt-seek-hover: rgb(255 255 255 / 0.25);
   --beyt-seek-fill: var(--accent);
   --beyt-seek-thumb: #ffffff;

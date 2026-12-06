@@ -271,7 +271,14 @@ export function PlayerChrome({
         <div className={disabled}>
           {isFeatureVisible(features, "seekBar") && (
             <div dir="ltr" className="px-2 sm:px-1">
-              <SeekBar time={time} duration={duration} disabled={isFeatureDisabled(features, "seekBar")} onScrub={setDragging} onSeek={seek} />
+              <SeekBar
+                time={time}
+                duration={duration}
+                buffered={p.buffered}
+                disabled={isFeatureDisabled(features, "seekBar")}
+                onScrub={setDragging}
+                onSeek={seek}
+              />
             </div>
           )}
           <div className="mt-2 flex items-center gap-0.5 sm:mt-3 sm:gap-1">

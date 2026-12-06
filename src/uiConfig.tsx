@@ -9,6 +9,7 @@ export interface BeytClassNames {
   timeLabel?: string;
   seekBar?: string;
   seekTrack?: string;
+  seekBuffered?: string;
   seekHover?: string;
   seekFill?: string;
   seekThumb?: string;

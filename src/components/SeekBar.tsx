@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
 
+import type { BufferedRange } from "../types";
 import { fmtTime } from "../ui";
 import { cx, useBeytUi } from "../uiConfig";
 
 interface Props {
   time: number;
   duration: number;
+  buffered?: BufferedRange[];
   disabled?: boolean;
   /** The time under the pointer while scrubbing, or null once released. */
   onScrub: (to: number | null) => void;
@@ -17,7 +19,7 @@ interface Props {
  * scrubs; pointer capture keeps the drag alive when the pointer leaves the bar.
  * Hovering shows the time under the pointer.
  */
-export function SeekBar({ time, duration, disabled = false, onScrub, onSeek }: Props) {
+export function SeekBar({ time, duration, buffered, disabled = false, onScrub, onSeek }: Props) {
   const { classNames } = useBeytUi();
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -82,6 +84,27 @@ export function SeekBar({ time, duration, disabled = false, onScrub, onSeek }: P
         )}
         style={{ backgroundColor: "var(--beyt-seek-track)" }}
       >
+        {duration > 0 &&
+          buffered?.map((range, idx) => {
+            const startPct = Math.max(0, Math.min(100, (range.start / duration) * 100));
+            const endPct = Math.max(startPct, Math.min(100, (range.end / duration) * 100));
+            const widthPct = endPct - startPct;
+            if (widthPct <= 0) return null;
+            return (
+              <div
+                key={`${idx}-${range.start}`}
+                className={cx(
+                  "beyt-seekbar-buffered pointer-events-none absolute inset-y-0 rounded-full",
+                  classNames.seekBuffered,
+                )}
+                style={{
+                  left: `${startPct}%`,
+                  width: `${widthPct}%`,
+                  backgroundColor: "var(--beyt-seek-buffered)",
+                }}
+              />
+            );
+          })}
         {hover !== null && !scrubbing && (
           <div
             className={cx("beyt-seekbar-hover absolute inset-y-0 left-0 rounded-full", classNames.seekHover)}

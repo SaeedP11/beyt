@@ -271,6 +271,7 @@ export interface BeytThemeTokens {
   chromeTopGradient?: string;
   chromeBottomGradient?: string;
   seekTrackColor?: string;
+  seekBufferedColor?: string;
   seekHoverColor?: string;
   seekFillColor?: string;
   seekThumbColor?: string;
@@ -311,6 +312,7 @@ const TOKEN_CSS_MAP: Record<keyof BeytThemeTokens, string> = {
   chromeTopGradient: "--beyt-chrome-top-bg",
   chromeBottomGradient: "--beyt-chrome-bottom-bg",
   seekTrackColor: "--beyt-seek-track",
+  seekBufferedColor: "--beyt-seek-buffered",
   seekHoverColor: "--beyt-seek-hover",
   seekFillColor: "--beyt-seek-fill",
   seekThumbColor: "--beyt-seek-thumb",
