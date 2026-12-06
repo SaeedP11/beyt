@@ -432,8 +432,26 @@ export const webApi = {
     }
   },
   async toggleFullscreen(): Promise<void> {
-    // Fullscreen is disabled in browser builds; only exit if somehow active.
-    if (document.fullscreenElement) await document.exitFullscreen();
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const el = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (doc.exitFullscreen) await doc.exitFullscreen().catch(() => {});
+      else await doc.webkitExitFullscreen?.();
+      return;
+    }
+    if (el.requestFullscreen) {
+      await el.requestFullscreen().catch(() => {});
+    } else if (el.webkitRequestFullscreen) {
+      await el.webkitRequestFullscreen();
+    } else {
+      const video = engine.video as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+      video?.webkitEnterFullscreen?.();
+    }
   },
   async quit(): Promise<void> {
     savePosition();
