@@ -18,12 +18,12 @@ import { type StringKey, languageName, t } from "../i18n";
 import { ACTIONS, type Action, DEFAULT_KEYS, GROUPS, eventKey, keysFor } from "../keymap";
 import { MAX_MARGIN, type Settings, type SubtitleDefault, resetSettings, updateSettings, useSettings } from "../settings";
 import { popupMotions, useDialogMotion } from "../motion";
-import type { Position } from "../types";
 import { toast } from "../ui";
 import { useBeytUi } from "../uiConfig";
 import { DictionaryStatus } from "./DictionaryInstall";
 import { confirm as ask } from "./Confirm";
 import { KeyCaps } from "./KeyCaps";
+import { PositionSelector } from "./PositionSelector";
 
 export type Section = "general" | "playback" | "subtitles" | "learning" | "anki" | "shortcuts" | "data";
 
@@ -64,7 +64,7 @@ export function SettingsDialog({ visible, section, onSection, onHide }: Props) {
       header={t("settings")}
       visible={visible}
       onHide={onHide}
-      className={sheet ? "w-[min(60rem,96vw)]" : "h-[min(44rem,90dvh)] w-[min(60rem,96vw)]"}
+      className={sheet ? undefined : "h-[min(44rem,90dvh)] w-[min(60rem,96vw)]"}
       contentClassName={sheet === "bottom" ? "p-0" : "flex min-h-0 flex-col p-0"}
       dismissableMask
       draggable={false}
@@ -458,14 +458,7 @@ function StyleCard({ title, value, onChange }: { title: string; value: SubtitleD
       <div className="mb-3 text-sm font-semibold">{title}</div>
       <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 text-sm">
         <span className="text-zinc-400">{t("position")}</span>
-        <SelectButton
-          value={value.position}
-          options={(["bottom", "top"] as Position[]).map((v) => ({ label: t(v), value: v }))}
-          onChange={(e) => e.value && set({ position: e.value })}
-          allowEmpty={false}
-          className="flex max-w-full flex-wrap"
-          pt={{ button: { className: "py-1 px-2.5 text-xs" } }}
-        />
+        <PositionSelector value={value.position} onChange={(position) => set({ position })} size="sm" />
         <span className="text-zinc-400">{t("size")}</span>
         <div className="flex min-w-0 items-center gap-2" dir="ltr">
           <Slider value={value.size} min={16} max={64} onChange={(e) => set({ size: e.value as number })} className="flex-1" />

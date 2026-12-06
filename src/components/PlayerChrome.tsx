@@ -377,6 +377,7 @@ export function PlayerChrome({
                   />
                   <PopupMenu
                     ref={more}
+                    title={t("moreActions")}
                     model={moreItems}
                     onShow={() => onMenuVisibleChange(true)}
                     onHide={() => onMenuVisibleChange(false)}
@@ -500,18 +501,21 @@ export function PlayerChrome({
             )}
             <PopupMenu
               ref={qualityMenu}
+              title={t("quality")}
               model={qualityMenuItems}
               onShow={() => onMenuVisibleChange(true)}
               onHide={() => onMenuVisibleChange(false)}
             />
             <PopupMenu
               ref={speedMenu}
+              title={t("speed")}
               model={speedMenuItems}
               onShow={() => onMenuVisibleChange(true)}
               onHide={() => onMenuVisibleChange(false)}
             />
             <PopupMenu
               ref={audioMenu}
+              title={t("audio")}
               model={audioMenuItems}
               className="max-w-[min(24rem,92vw)]"
               onShow={() => onMenuVisibleChange(true)}
@@ -519,6 +523,7 @@ export function PlayerChrome({
             />
             <PopupMenu
               ref={aspectMenu}
+              title={t("aspect")}
               model={aspectItems}
               onShow={() => onMenuVisibleChange(true)}
               onHide={() => onMenuVisibleChange(false)}

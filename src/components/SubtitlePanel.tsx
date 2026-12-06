@@ -15,12 +15,14 @@ import { isFeatureDisabled, isFeatureVisible } from "../features";
 import { usePlayer } from "../hooks";
 import { t } from "../i18n";
 import { popupMotions, usePanelMotion } from "../motion";
+import { useSheetEdge } from "../sheet";
 import type { TrackView } from "../overlay";
 import { trackLabel } from "../player";
-import type { Mode, Position, TrackStyle } from "../types";
+import type { Mode, TrackStyle } from "../types";
 import { toast } from "../ui";
 import { useBeytUi } from "../uiConfig";
 import { MatchDialog } from "./MatchDialog";
+import { PositionSelector } from "./PositionSelector";
 import { SubtitleBrowser } from "./SubtitleBrowser";
 
 /** Where shared storage starts on Android, for a video with no folder. */
@@ -33,6 +35,7 @@ interface Props {
 }
 
 export function SubtitlePanel({ visible, rtl, onHide }: Props) {
+  const isSheet = useSheetEdge() !== null;
   const motion = usePanelMotion(rtl ? "left" : "right");
   const player = usePlayer();
   const { features } = useBeytUi();
@@ -77,9 +80,9 @@ export function SubtitlePanel({ visible, rtl, onHide }: Props) {
       <Sidebar
         visible={visible}
         onHide={onHide}
-        modal={false}
+        modal={isSheet}
         {...motion}
-        className="panel w-[min(24rem,92vw)]"
+        className={isSheet ? "panel" : "panel w-[min(24rem,92vw)]"}
         header={<h2 className="text-lg font-semibold">{t("tracks")}</h2>}
       >
         <div className="flex flex-col gap-3">
@@ -187,13 +190,7 @@ function TrackCard({ view, canRemove, removeDisabled, onChange, onRemove }: Trac
       {editable && (
         <div className="mt-4 grid grid-cols-[6.5rem_1fr] items-center gap-x-3 gap-y-3 text-sm">
           <span className="text-zinc-400">{t("position")}</span>
-          <SelectButton
-            value={style.position}
-            options={(["bottom", "top"] as Position[]).map((v) => ({ label: t(v), value: v }))}
-            onChange={(e) => e.value && onChange({ position: e.value as Position })}
-            allowEmpty={false}
-            pt={{ button: { className: "py-1.5 px-3 text-sm" } }}
-          />
+          <PositionSelector value={style.position} onChange={(position) => onChange({ position })} />
 
           <span className="text-zinc-400">{t("mode")}</span>
           <SelectButton

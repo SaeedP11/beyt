@@ -4,7 +4,7 @@
 import { Menu } from "primereact/menu";
 import type { MenuItem } from "primereact/menuitem";
 import { Sidebar } from "primereact/sidebar";
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 import { getLang } from "../i18n";
 import { popupMotions, usePanelMotion } from "../motion";
@@ -51,7 +51,7 @@ export function SheetMenu({ items, onPick, nested = "submenu" }: ListProps) {
                 onPick();
                 item.command?.({ originalEvent: e, item });
               }}
-              className={`flex w-full items-center gap-4 rounded-lg px-3 py-3 text-start transition hover:bg-ink-800 active:bg-ink-700 disabled:opacity-40 disabled:hover:bg-transparent ${danger ? "text-red-400" : "text-zinc-100"}`}
+              className={`flex min-h-[44px] w-full min-w-0 items-center gap-4 rounded-lg px-3 py-2.5 text-start transition hover:bg-ink-800 active:bg-ink-700 disabled:opacity-40 disabled:hover:bg-transparent ${danger ? "text-red-400" : "text-zinc-100"}`}
             >
               <span className={`w-4 shrink-0 ${danger ? "" : "text-zinc-400"} ${typeof item.icon === "string" ? item.icon : ""}`} />
               <span className="min-w-0 flex-1 truncate" dir="auto">
@@ -97,9 +97,9 @@ export function MenuSheet({
       {...motion}
       className={cx("beyt-sheet-menu", classNames.sheetMenu, classNames.sidebar)}
       header={title && <span className="truncate text-base font-semibold" dir="auto">{title}</span>}
-      pt={{ content: { className: "px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-0" } }}
+      pt={{ content: { className: "px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-0 overscroll-contain" } }}
     >
-      <SheetMenu items={items} onPick={onHide} nested={nested} />
+      <SheetMenu key={visible ? "open" : "closed"} items={items} onPick={onHide} nested={nested} />
     </Sidebar>
   );
 }
@@ -127,6 +127,7 @@ export const PopupMenu = forwardRef<PopupMenuHandle, PopupMenuProps>(function Po
   ref,
 ) {
   const { classNames } = useBeytUi();
+  const edge = useSheetEdge();
   const menu = useRef<Menu>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const open = useRef(false);
@@ -138,6 +139,12 @@ export const PopupMenu = forwardRef<PopupMenuHandle, PopupMenuProps>(function Po
     setSheetOpen(visible);
     (visible ? latest.current.onShow : latest.current.onHide)?.();
   };
+
+  // Close open menu/sheet if viewport crosses the sheet/desktop breakpoint.
+  useEffect(() => {
+    if (!edge && open.current) setSheet(false);
+    if (edge) menu.current?.hide({} as React.SyntheticEvent);
+  }, [edge]);
 
   useImperativeHandle(ref, () => ({
     show: (e) => (sheetEdge() ? setSheet(true) : menu.current?.show(e)),

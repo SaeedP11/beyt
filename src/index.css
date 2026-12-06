@@ -274,6 +274,9 @@ body.idle {
 .p-menu,
 .p-contextmenu,
 .p-contextmenu .p-submenu-list {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   background: var(--color-ink-800);
   border: 1px solid var(--color-ink-600);
@@ -440,7 +443,8 @@ body.idle {
   border-radius: 1rem 1rem 0 0;
 }
 .beyt-sheet.p-sidebar-bottom .p-sidebar.panel {
-  height: 60dvh;
+  height: min(70dvh, 36rem);
+  max-height: 85dvh;
 }
 .beyt-sheet.p-dialog-bottom .p-dialog::before,
 .beyt-sheet.p-sidebar-bottom .p-sidebar::before {
@@ -463,26 +467,43 @@ body.idle {
 
 /* In from the end edge, full height. */
 .beyt-sheet.p-dialog-left .p-dialog,
-.beyt-sheet.p-dialog-right .p-dialog,
-.beyt-sheet.p-sidebar-left .p-sidebar,
-.beyt-sheet.p-sidebar-right .p-sidebar {
-  width: min(32rem, 80vw);
+.beyt-sheet.p-dialog-right .p-dialog {
+  width: min(32rem, 85vw);
   height: 100%;
   max-height: 100%;
+}
+.beyt-sheet.p-sidebar-left .p-sidebar,
+.beyt-sheet.p-sidebar-right .p-sidebar {
+  width: min(26rem, 85vw);
+  height: 100%;
+  max-height: 100%;
+}
+.beyt-sheet.p-sidebar-left .p-sidebar.beyt-sheet-menu,
+.beyt-sheet.p-sidebar-right .p-sidebar.beyt-sheet-menu {
+  width: min(22rem, 82vw);
 }
 .beyt-sheet.p-dialog-right .p-dialog,
 .beyt-sheet.p-sidebar-right .p-sidebar {
   border-radius: 1rem 0 0 1rem;
+  padding-inline-end: env(safe-area-inset-right);
 }
 .beyt-sheet.p-dialog-left .p-dialog,
 .beyt-sheet.p-sidebar-left .p-sidebar {
   border-radius: 0 1rem 1rem 0;
+  padding-inline-start: env(safe-area-inset-left);
 }
 
 /* The header is the swipe handle, so the browser mustn't scroll on it. */
 .beyt-sheet .p-dialog-header,
 .beyt-sheet .p-sidebar-header {
   touch-action: none;
+}
+.beyt-sheet .p-sidebar-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 /* Clear of a phone's home indicator. */
 .beyt-sheet .p-dialog-footer {

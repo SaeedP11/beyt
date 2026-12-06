@@ -10,7 +10,7 @@ import { getLang, subscribeLang } from "./i18n";
 /** The window edge a sheet comes from. */
 export type Edge = "bottom" | "left" | "right";
 
-const SMALL = window.matchMedia("(max-width: 640px), (max-height: 500px)");
+const SMALL = window.matchMedia("(max-width: 767px), (max-height: 540px)");
 const LANDSCAPE = window.matchMedia("(orientation: landscape)");
 
 function subscribe(fn: () => void): () => void {

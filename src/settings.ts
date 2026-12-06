@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { api } from "./api";
+import { api, isAndroid } from "./api";
 import { type Lang, defaultLang, setFollowsApp, setLang } from "./i18n";
 import type { Keymap } from "./keymap";
 import { type Theme, setTheme } from "./theme";
@@ -129,8 +129,47 @@ export function marginKey(position: Position): "topMargin" | "bottomMargin" {
   return position === "top" ? "topMargin" : "bottomMargin";
 }
 
+export const MIN_SUBTITLE_SIZE = 16;
+export const MAX_SUBTITLE_SIZE = 64;
+
+/**
+ * Calculates an appropriate base subtitle font size (in reference 720p px)
+ * for the current device so subtitles remain readable after `--sub-scale` is applied.
+ */
+export function computeDeviceSubtitleSize(): number {
+  if (typeof window === "undefined") return 19;
+  const screenW = window.screen?.width || window.innerWidth;
+  const screenH = window.screen?.height || window.innerHeight;
+  const shortest = Math.min(screenW, screenH);
+  const longest = Math.max(screenW, screenH);
+  const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+
+  let size = 19;
+  if ((isAndroid && shortest <= 600) || (coarse && shortest <= 600) || (shortest <= 480 && longest <= 960)) {
+    size = 28;
+  } else if ((isAndroid || coarse) && shortest <= 900) {
+    size = 24;
+  }
+  return Math.min(MAX_SUBTITLE_SIZE, Math.max(MIN_SUBTITLE_SIZE, size));
+}
+
+function getDefaultSubtitleDefaults(size = computeDeviceSubtitleSize()): Settings["subtitleDefaults"] {
+  return {
+    fa: { ...DEFAULTS.subtitleDefaults.fa, size },
+    en: { ...DEFAULTS.subtitleDefaults.en, size },
+    other: { ...DEFAULTS.subtitleDefaults.other, size },
+  };
+}
+
+export function getDefaultSettings(): Settings {
+  return {
+    ...structuredClone(DEFAULTS),
+    subtitleDefaults: getDefaultSubtitleDefaults(),
+  };
+}
+
 export function resetSettings(): void {
-  updateSettings(structuredClone(DEFAULTS));
+  updateSettings(getDefaultSettings());
 }
 
 /** Loads saved settings (merged over defaults, so new settings get their default). */
@@ -144,10 +183,11 @@ export function loadSettings(
     if (saved.uiLanguage === "en" || saved.uiLanguage === "fa") stored.uiLanguage = saved.uiLanguage;
     if (typeof saved.autoplayNext === "boolean") stored.autoplayNext = saved.autoplayNext;
   }
+  const base = getDefaultSettings();
   current = {
-    ...DEFAULTS,
+    ...base,
     ...stored,
-    subtitleDefaults: { ...DEFAULTS.subtitleDefaults, ...stored.subtitleDefaults },
+    subtitleDefaults: { ...base.subtitleDefaults, ...stored.subtitleDefaults },
   };
   if (overrides?.theme) current.theme = overrides.theme;
   if (overrides?.locale) current.uiLanguage = overrides.locale;

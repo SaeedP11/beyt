@@ -5,6 +5,7 @@ import { cueIndexAt } from "../cues";
 import { usePlayback, usePlayer } from "../hooks";
 import { t } from "../i18n";
 import { usePanelMotion } from "../motion";
+import { useSheetEdge } from "../sheet";
 import { trackLabel } from "../player";
 import type { Cue } from "../types";
 import { fmtTime } from "../ui";
@@ -45,6 +46,7 @@ interface Props {
 
 /** Both languages line by line; follows playback, click a line to jump. */
 export function Transcript({ visible, rtl, onHide }: Props) {
+  const isSheet = useSheetEdge() !== null;
   const motion = usePanelMotion(rtl ? "right" : "left");
   const player = usePlayer();
   const p = usePlayback(4);
@@ -76,9 +78,9 @@ export function Transcript({ visible, rtl, onHide }: Props) {
     <Sidebar
       visible={visible && !!primary}
       onHide={onHide}
-      modal={false}
+      modal={isSheet}
       {...motion}
-      className="panel w-[min(26rem,92vw)]"
+      className={isSheet ? "panel" : "panel w-[min(26rem,92vw)]"}
       header={
         <div>
           <h2 className="text-lg font-semibold">{t("transcript")}</h2>
