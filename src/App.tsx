@@ -11,7 +11,7 @@ import { ConfirmHost } from "./components/Confirm";
 import { DefaultPlayerDialog } from "./components/DefaultPlayerDialog";
 import { FileInfoDialog } from "./components/FileInfoDialog";
 import { Library, type LibraryHandle } from "./components/Library";
-import { VideoSurface } from "./components/VideoSurface";
+import { LoadingOverlay, VideoSurface } from "./components/VideoSurface";
 import { PlayerChrome } from "./components/PlayerChrome";
 import { CustomSpeedDialog } from "./components/CustomSpeedDialog";
 import type { Section } from "./components/SettingsDialog";
@@ -762,6 +762,7 @@ export function App({
       onDoubleClick={screen === "player" && features?.gestures !== false ? onDoubleClick : undefined}
     >
       {!isTauri && <VideoSurface visible={screen === "player"} loadingIndicator={loadingIndicator} />}
+      {screen === "loading" && <LoadingOverlay loadingIndicator={loadingIndicator} />}
       {/* TrackView draws subtitle lines into these two stacks. */}
       {features?.subtitlesOverlay !== false && (
         <>

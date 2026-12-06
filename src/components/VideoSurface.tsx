@@ -12,10 +12,25 @@ function DefaultLoader() {
   );
 }
 
+export function LoadingOverlay({ loadingIndicator }: { loadingIndicator?: ReactNode }) {
+  const { classNames } = useBeytUi();
+  return (
+    <div
+      aria-live="polite"
+      aria-busy="true"
+      className={cx(
+        "beyt-loading-overlay pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30",
+        classNames.loadingOverlay,
+      )}
+    >
+      {loadingIndicator ?? <DefaultLoader />}
+    </div>
+  );
+}
+
 /** The picture in the browser build, where there is no mpv window under the page.
  *  Clicks pass through to the app, which handles them like it does on the desktop. */
 export function VideoSurface({ visible, loadingIndicator }: { visible: boolean; loadingIndicator?: ReactNode }) {
-  const { classNames } = useBeytUi();
   const host = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(() => engine.isLoading());
 
@@ -37,15 +52,7 @@ export function VideoSurface({ visible, loadingIndicator }: { visible: boolean; 
       style={{ display: visible ? "block" : "none" }}
     >
       <div ref={host} aria-hidden className="h-full w-full" />
-      {loading && (
-        <div
-          aria-live="polite"
-          aria-busy="true"
-          className={cx("beyt-loading-overlay pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30", classNames.loadingOverlay)}
-        >
-          {loadingIndicator ?? <DefaultLoader />}
-        </div>
-      )}
+      {loading && <LoadingOverlay loadingIndicator={loadingIndicator} />}
     </div>
   );
 }
