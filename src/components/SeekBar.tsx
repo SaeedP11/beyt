@@ -6,6 +6,7 @@ import { cx, useBeytUi } from "../uiConfig";
 interface Props {
   time: number;
   duration: number;
+  disabled?: boolean;
   /** The time under the pointer while scrubbing, or null once released. */
   onScrub: (to: number | null) => void;
   onSeek: (to: number) => void;
@@ -16,7 +17,7 @@ interface Props {
  * scrubs; pointer capture keeps the drag alive when the pointer leaves the bar.
  * Hovering shows the time under the pointer.
  */
-export function SeekBar({ time, duration, onScrub, onSeek }: Props) {
+export function SeekBar({ time, duration, disabled = false, onScrub, onSeek }: Props) {
   const { classNames } = useBeytUi();
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -29,13 +30,14 @@ export function SeekBar({ time, duration, onScrub, onSeek }: Props) {
   const at = (clientX: number) => fraction(clientX) * duration;
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
+    if (disabled || e.button !== 0) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     setScrubbing(true);
     onScrub(at(e.clientX));
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (disabled) return;
     setHover(fraction(e.clientX));
     if (scrubbing) onScrub(at(e.clientX));
   };
@@ -58,8 +60,13 @@ export function SeekBar({ time, duration, onScrub, onSeek }: Props) {
       aria-valuemax={Math.round(duration)}
       aria-valuenow={Math.round(time)}
       aria-valuetext={fmtTime(time)}
+      aria-disabled={disabled || undefined}
       tabIndex={-1}
-      className={cx("beyt-seekbar group relative flex h-5 cursor-pointer touch-none items-center", classNames.seekBar)}
+      className={cx(
+        "beyt-seekbar group relative flex h-5 touch-none items-center",
+        disabled ? "pointer-events-none cursor-default opacity-50" : "cursor-pointer",
+        classNames.seekBar,
+      )}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => finish(e, true)}

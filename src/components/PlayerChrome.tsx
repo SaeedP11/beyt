@@ -6,6 +6,7 @@ import { api, isAndroid } from "../api";
 import { audioItems, audioMenuLabel } from "../audio";
 import { engine } from "../backend/engine";
 import * as clock from "../clock";
+import { isFeatureDisabled, isFeatureEnabled, isFeatureVisible } from "../features";
 import { player, useHardKeyboard, useMediaQuery, usePlayback, usePlayer } from "../hooks";
 import { t } from "../i18n";
 import { keyParts, keysFor } from "../keymap";
@@ -72,7 +73,8 @@ export function PlayerChrome({
     () => engine.getQuality(),
     () => engine.getQuality(),
   );
-  const showQuality = features?.quality !== false && quality.levels.length > 1;
+  const showQuality = isFeatureVisible(features, "quality") && quality.levels.length > 1;
+  const disableQuality = isFeatureDisabled(features, "quality");
   const activeQualityLabel =
     quality.activeLevel >= 0
       ? quality.levels.find((l) => l.index === quality.activeLevel)?.label
@@ -88,48 +90,65 @@ export function PlayerChrome({
     if (!narrow) onMenuVisibleChange(false);
   }, [narrow, onMenuVisibleChange]);
   const moreItems: MenuItem[] = [
-    ...(features?.fileInfo !== false ? [{ label: t("fileInfo"), icon: "pi pi-info-circle", command: onInfo }] : []),
-    ...(keyboard && features?.shortcuts !== false ? [{ label: t("shortcutsTitle"), icon: "pi pi-question-circle", command: onHelp }] : []),
-    ...(features?.settings !== false ? [{ label: t("settings"), icon: "pi pi-cog", command: onSettings }] : []),
+    ...(isFeatureVisible(features, "fileInfo")
+      ? [{ label: t("fileInfo"), icon: "pi pi-info-circle", disabled: isFeatureDisabled(features, "fileInfo"), command: onInfo }]
+      : []),
+    ...(keyboard && isFeatureVisible(features, "shortcuts")
+      ? [{ label: t("shortcutsTitle"), icon: "pi pi-question-circle", disabled: isFeatureDisabled(features, "shortcuts"), command: onHelp }]
+      : []),
+    ...(isFeatureVisible(features, "settings")
+      ? [{ label: t("settings"), icon: "pi pi-cog", disabled: isFeatureDisabled(features, "settings"), command: onSettings }]
+      : []),
     ...(showQuality
       ? [
           {
             label: `${t("quality")}: ${currentQualityLabel}`,
             icon: "pi pi-sliders-h",
+            disabled: disableQuality,
             command: () => setTimeout(() => qualityMenu.current?.show({ currentTarget: moreButton.current } as never)),
           },
         ]
       : []),
-    ...(features?.speed !== false
+    ...(isFeatureVisible(features, "speed")
       ? [
           {
             label: `${t("speed")}: ${speedLabel(p.speed)}`,
             icon: "pi pi-gauge",
+            disabled: isFeatureDisabled(features, "speed"),
             command: () => setTimeout(() => speedMenu.current?.show({ currentTarget: moreButton.current } as never)),
           },
         ]
       : []),
-    ...(features?.audioTracks !== false
+    ...(isFeatureVisible(features, "audioTracks")
       ? [
           {
             label: audioMenuLabel(),
             icon: "pi pi-headphones",
+            disabled: isFeatureDisabled(features, "audioTracks"),
             command: () => setTimeout(() => audioMenu.current?.show({ currentTarget: moreButton.current } as never)),
           },
         ]
       : []),
-    ...(features?.aspectRatio !== false
+    ...(isFeatureVisible(features, "aspectRatio")
       ? [
           {
             label: `${t("aspect")}: ${aspectLabel(player.aspect)}`,
             icon: "pi pi-expand",
+            disabled: isFeatureDisabled(features, "aspectRatio"),
             command: () => setTimeout(() => aspectMenu.current?.show({ currentTarget: moreButton.current } as never)),
           },
         ]
       : []),
     // Phone apps already fill the screen.
-    ...(!isAndroid && features?.fullscreen !== false
-      ? [{ label: t("fullscreen"), icon: "pi pi-window-maximize", command: () => void api.toggleFullscreen() }]
+    ...(!isAndroid && isFeatureVisible(features, "fullscreen")
+      ? [
+          {
+            label: t("fullscreen"),
+            icon: "pi pi-window-maximize",
+            disabled: isFeatureDisabled(features, "fullscreen"),
+            command: () => void api.toggleFullscreen(),
+          },
+        ]
       : []),
   ];
   const qualityMenuItems: MenuItem[] = [
@@ -200,12 +219,13 @@ export function PlayerChrome({
         style={{ backgroundImage: "var(--beyt-chrome-top-bg)" }}
       >
         <div inert={locked} className={`flex min-w-0 flex-1 items-center gap-2 sm:gap-3 ${disabled}`}>
-          {features?.backButton !== false && (
+          {isFeatureVisible(features, "backButton") && (
             <Button
               icon="pi pi-arrow-left rtl:rotate-180"
               rounded
               text
               severity="secondary"
+              disabled={isFeatureDisabled(features, "backButton")}
               aria-label={t("back")}
               tooltip={t("back")}
               tooltipOptions={{ position: "bottom" }}
@@ -213,17 +233,25 @@ export function PlayerChrome({
               className={cx("shrink-0 text-white", btnBase)}
             />
           )}
-          {features?.title !== false && (
-            <h1 className={cx("beyt-top-title min-w-0 truncate text-base font-semibold drop-shadow sm:text-lg", classNames.topTitle)} dir="auto">
+          {isFeatureVisible(features, "title") && (
+            <h1
+              className={cx(
+                "beyt-top-title min-w-0 truncate text-base font-semibold drop-shadow sm:text-lg",
+                isFeatureDisabled(features, "title") && "opacity-50",
+                classNames.topTitle,
+              )}
+              dir="auto"
+            >
               {player.media?.title}
             </h1>
           )}
         </div>
-        {isAndroid && features?.lock !== false && (
+        {isAndroid && isFeatureVisible(features, "lock") && (
           <Button
             icon={locked ? "pi pi-lock" : "pi pi-lock-open"}
             rounded
             text={!locked}
+            disabled={isFeatureDisabled(features, "lock")}
             aria-label={lockLabel}
             aria-pressed={locked}
             tooltip={keyboard && lockKey ? `${lockLabel} (${keyParts(lockKey).join("+")})` : lockLabel}
@@ -240,24 +268,34 @@ export function PlayerChrome({
         style={{ backgroundImage: "var(--beyt-chrome-bottom-bg)" }}
       >
         <div className={disabled}>
-          {features?.seekBar !== false && (
+          {isFeatureVisible(features, "seekBar") && (
             <div dir="ltr" className="px-2 sm:px-1">
-              <SeekBar time={time} duration={duration} onScrub={setDragging} onSeek={seek} />
+              <SeekBar time={time} duration={duration} disabled={isFeatureDisabled(features, "seekBar")} onScrub={setDragging} onSeek={seek} />
             </div>
           )}
           <div className="mt-2 flex items-center gap-0.5 sm:mt-3 sm:gap-1">
-            {features?.playPause !== false && (
+            {isFeatureVisible(features, "playPause") && (
               <Button
                 icon={p.paused ? "pi pi-play" : "pi pi-pause"}
                 rounded
                 text
+                disabled={isFeatureDisabled(features, "playPause")}
                 aria-label={p.paused ? t("play") : t("pause")}
-                onClick={() => void api.togglePause()}
+                onClick={() => {
+                  if (isFeatureEnabled(features, "playPause")) void api.togglePause();
+                }}
                 className={plain}
               />
             )}
-            {features?.time !== false && (
-              <span className={cx("beyt-time-label ms-1 min-w-0 truncate whitespace-nowrap text-sm tabular-nums text-zinc-200 sm:ms-2", classNames.timeLabel)} dir="ltr">
+            {isFeatureVisible(features, "time") && (
+              <span
+                className={cx(
+                  "beyt-time-label ms-1 min-w-0 truncate whitespace-nowrap text-sm tabular-nums text-zinc-200 sm:ms-2",
+                  isFeatureDisabled(features, "time") && "opacity-50",
+                  classNames.timeLabel,
+                )}
+                dir="ltr"
+              >
                 {fmtTime(time)} <span className="text-zinc-500">/ {fmtTime(p.duration)}</span>
               </span>
             )}
@@ -265,24 +303,28 @@ export function PlayerChrome({
             {/* Both work on the selected subtitle track's lines. */}
             {player.selectedView() && (
               <>
-                {features?.autoPause !== false && (
+                {isFeatureVisible(features, "autoPause") && (
                   <Button
                     icon="pi pi-stopwatch"
                     rounded
                     text={!player.autoPause}
+                    disabled={isFeatureDisabled(features, "autoPause")}
                     aria-label={t("autoPause")}
                     aria-pressed={player.autoPause}
                     tooltip={`${t("autoPause")} (P)`}
                     tooltipOptions={{ position: "top" }}
-                    onClick={() => player.toggleAutoPause()}
+                    onClick={() => {
+                      if (isFeatureEnabled(features, "autoPause")) player.toggleAutoPause();
+                    }}
                     className={player.autoPause ? size : plain}
                   />
                 )}
-                {features?.transcript !== false && (
+                {isFeatureVisible(features, "transcript") && (
                   <Button
                     icon="pi pi-align-left"
                     rounded
                     text
+                    disabled={isFeatureDisabled(features, "transcript")}
                     aria-label={t("transcript")}
                     tooltip={`${t("transcript")} (R)`}
                     tooltipOptions={{ position: "top" }}
@@ -292,11 +334,12 @@ export function PlayerChrome({
                 )}
               </>
             )}
-            {features?.subtitles !== false && (
+            {isFeatureVisible(features, "subtitles") && (
               <Button
                 icon="pi pi-comments"
                 rounded
                 text
+                disabled={isFeatureDisabled(features, "subtitles")}
                 aria-label={t("tracks")}
                 tooltip={`${t("tracks")} (L)`}
                 tooltipOptions={{ position: "top" }}
@@ -305,12 +348,13 @@ export function PlayerChrome({
               />
             )}
             {narrow ? (
-              moreItems.length > 0 && (
+              isFeatureVisible(features, "moreMenu") && moreItems.length > 0 && (
                 <>
                   <Button
                     icon="pi pi-ellipsis-v"
                     rounded
                     text
+                    disabled={isFeatureDisabled(features, "moreMenu")}
                     aria-label={t("moreActions")}
                     aria-haspopup="menu"
                     tooltip={t("moreActions")}
@@ -331,11 +375,12 @@ export function PlayerChrome({
               )
             ) : (
               <>
-                {features?.fileInfo !== false && (
+                {isFeatureVisible(features, "fileInfo") && (
                   <Button
                     icon="pi pi-info-circle"
                     rounded
                     text
+                    disabled={isFeatureDisabled(features, "fileInfo")}
                     aria-label={t("fileInfo")}
                     tooltip={`${t("fileInfo")} (I)`}
                     tooltipOptions={{ position: "top" }}
@@ -343,11 +388,12 @@ export function PlayerChrome({
                     className={plain}
                   />
                 )}
-                {keyboard && features?.shortcuts !== false && (
+                {keyboard && isFeatureVisible(features, "shortcuts") && (
                   <Button
                     icon="pi pi-question-circle"
                     rounded
                     text
+                    disabled={isFeatureDisabled(features, "shortcuts")}
                     aria-label={t("shortcutsTitle")}
                     tooltip={`${t("shortcutsTitle")} (?)`}
                     tooltipOptions={{ position: "top" }}
@@ -355,11 +401,12 @@ export function PlayerChrome({
                     className={plain}
                   />
                 )}
-                {features?.settings !== false && (
+                {isFeatureVisible(features, "settings") && (
                   <Button
                     icon="pi pi-cog"
                     rounded
                     text
+                    disabled={isFeatureDisabled(features, "settings")}
                     aria-label={t("settings")}
                     tooltip={`${t("settings")} (,)`}
                     tooltipOptions={{ position: "top" }}
@@ -372,6 +419,7 @@ export function PlayerChrome({
                     icon="pi pi-sliders-h"
                     rounded
                     text={quality.currentLevel === -1}
+                    disabled={disableQuality}
                     aria-label={t("quality")}
                     aria-haspopup="menu"
                     tooltip={`${t("quality")}: ${currentQualityLabel}`}
@@ -380,11 +428,12 @@ export function PlayerChrome({
                     className={quality.currentLevel !== -1 ? size : plain}
                   />
                 )}
-                {features?.speed !== false && (
+                {isFeatureVisible(features, "speed") && (
                   <Button
                     icon="pi pi-gauge"
                     rounded
                     text={Math.abs(p.speed - 1) < 0.01}
+                    disabled={isFeatureDisabled(features, "speed")}
                     aria-label={t("speed")}
                     aria-haspopup="menu"
                     tooltip={`${t("speed")}: ${speedLabel(p.speed)}`}
@@ -393,11 +442,12 @@ export function PlayerChrome({
                     className={Math.abs(p.speed - 1) >= 0.01 ? size : plain}
                   />
                 )}
-                {features?.audioTracks !== false && (
+                {isFeatureVisible(features, "audioTracks") && (
                   <Button
                     icon="pi pi-headphones"
                     rounded
                     text
+                    disabled={isFeatureDisabled(features, "audioTracks")}
                     aria-label={t("audioTrack")}
                     aria-haspopup="menu"
                     tooltip={audioKey ? `${t("audioTrack")} (${keyParts(audioKey).join("+")})` : t("audioTrack")}
@@ -406,11 +456,12 @@ export function PlayerChrome({
                     className={plain}
                   />
                 )}
-                {features?.aspectRatio !== false && (
+                {isFeatureVisible(features, "aspectRatio") && (
                   <Button
                     icon="pi pi-expand"
                     rounded
                     text
+                    disabled={isFeatureDisabled(features, "aspectRatio")}
                     aria-label={t("aspect")}
                     aria-haspopup="menu"
                     tooltip={`${t("aspect")} (Z)`}
@@ -420,15 +471,18 @@ export function PlayerChrome({
                   />
                 )}
                 {/* Phone apps already fill the screen. */}
-                {!isAndroid && features?.fullscreen !== false && (
+                {!isAndroid && isFeatureVisible(features, "fullscreen") && (
                   <Button
                     icon="pi pi-window-maximize"
                     rounded
                     text
+                    disabled={isFeatureDisabled(features, "fullscreen")}
                     aria-label={t("fullscreen")}
                     tooltip={`${t("fullscreen")} (F)`}
                     tooltipOptions={{ position: "top" }}
-                    onClick={() => void api.toggleFullscreen()}
+                    onClick={() => {
+                      if (isFeatureEnabled(features, "fullscreen")) void api.toggleFullscreen();
+                    }}
                     className={plain}
                   />
                 )}

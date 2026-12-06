@@ -9,6 +9,7 @@ import { TabPanel, TabView } from "primereact/tabview";
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 
 import { api, isAndroid } from "../api";
+import { isFeatureDisabled, isFeatureVisible } from "../features";
 import { useHardKeyboard } from "../hooks";
 import { getLang, t } from "../i18n";
 import { popupMotions, slideIn, useDialogMotion } from "../motion";
@@ -16,6 +17,7 @@ import { listSources, onSourcesChanged, type MountedSource } from "../backend/so
 import { sheetEdge } from "../sheet";
 import type { Folder, FolderEntry, Recent } from "../types";
 import { toast } from "../ui";
+import { useBeytUi } from "../uiConfig";
 import { PopupMenu, type PopupMenuHandle } from "./SheetMenu";
 import { VocabularyView } from "./VocabularyView";
 
@@ -229,6 +231,7 @@ export const Library = forwardRef<LibraryHandle, Props>(function Library(
   const [forward, setForward] = useState(true);
   const [switched, setSwitched] = useState(false);
   const keyboard = useHardKeyboard();
+  const { features } = useBeytUi();
   const scroller = useRef<HTMLDivElement>(null);
   const showTab = useCallback((next: number) => {
     if (next === lastTab) return;
@@ -569,29 +572,33 @@ export const Library = forwardRef<LibraryHandle, Props>(function Library(
           )}
           <div className="col-start-2 row-start-1 flex items-center">
             {/* Keyboard shortcuts mean little without a keyboard. */}
-            {keyboard && (
+            {keyboard && isFeatureVisible(features, "shortcuts") && (
               <Button
                 icon="pi pi-question-circle"
                 rounded
                 text
                 severity="secondary"
+                disabled={isFeatureDisabled(features, "shortcuts")}
                 aria-label={t("shortcutsTitle")}
                 tooltip={`${t("shortcutsTitle")} (?)`}
                 tooltipOptions={{ position: "bottom" }}
                 onClick={onHelp}
               />
             )}
-            <Button
-              icon="pi pi-cog"
-              rounded
-              text
-              severity="secondary"
-              className="!h-12 !w-12 [&_.p-button-icon]:!text-2xl"
-              aria-label={t("settings")}
-              tooltip={`${t("settings")} (,)`}
-              tooltipOptions={{ position: "bottom" }}
-              onClick={onSettings}
-            />
+            {isFeatureVisible(features, "settings") && (
+              <Button
+                icon="pi pi-cog"
+                rounded
+                text
+                severity="secondary"
+                disabled={isFeatureDisabled(features, "settings")}
+                className="!h-12 !w-12 [&_.p-button-icon]:!text-2xl"
+                aria-label={t("settings")}
+                tooltip={`${t("settings")} (,)`}
+                tooltipOptions={{ position: "bottom" }}
+                onClick={onSettings}
+              />
+            )}
           </div>
         </header>
       </div>

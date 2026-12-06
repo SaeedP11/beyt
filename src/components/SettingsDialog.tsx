@@ -12,6 +12,7 @@ import { Slider } from "primereact/slider";
 import { type ReactNode, createContext, useContext, useEffect, useState } from "react";
 
 import { type Brightness, api, isAndroid } from "../api";
+import { isActionDisabled, isActionVisible } from "../features";
 import { player } from "../hooks";
 import { type StringKey, languageName, t } from "../i18n";
 import { ACTIONS, type Action, DEFAULT_KEYS, GROUPS, eventKey, keysFor } from "../keymap";
@@ -19,6 +20,7 @@ import { MAX_MARGIN, type Settings, type SubtitleDefault, resetSettings, updateS
 import { popupMotions, useDialogMotion } from "../motion";
 import type { Position } from "../types";
 import { toast } from "../ui";
+import { useBeytUi } from "../uiConfig";
 import { DictionaryStatus } from "./DictionaryInstall";
 import { confirm as ask } from "./Confirm";
 import { KeyCaps } from "./KeyCaps";
@@ -640,46 +642,54 @@ function Shortcuts() {
     updateSettings({ keymap: next });
   };
 
+  const { features } = useBeytUi();
+
   return (
     <>
-      {GROUPS.map((group) => (
-        <ShortcutGroup key={group} title={t(`grp_${group}` as StringKey)}>
-          {ACTIONS.filter((a) => a.group === group).map((a) => {
-            const changed = keymap[a.id] !== undefined && keymap[a.id]!.join() !== DEFAULT_KEYS[a.id].join();
-            return (
-              <div
-                key={a.id}
-                className={`flex items-center gap-3 ${compact ? "min-h-14 py-1.5 ps-4 pe-2" : "border-b border-ink-700/70 py-2 last:border-b-0"}`}
-              >
-                <span className="flex-1 text-sm">{t(`act_${a.id}` as StringKey)}</span>
-                {recording === a.id ? (
-                  <span className="animate-pulse rounded-md border border-accent px-2 py-0.5 text-xs text-accent">{t("pressKey")}</span>
-                ) : (
-                  <KeyCaps bindings={keysFor(a.id, keymap)} empty={t("unbound")} />
-                )}
-                <Button
-                  label={t("change")}
-                  size="small"
-                  text
-                  disabled={a.id === "back"}
-                  onClick={() => setRecording(recording === a.id ? null : a.id)}
-                />
-                <Button
-                  icon="pi pi-undo"
-                  size="small"
-                  text
-                  rounded
-                  severity="secondary"
-                  aria-label={t("reset")}
-                  tooltip={t("reset")}
-                  className={changed ? "" : "invisible"}
-                  onClick={() => resetOne(a.id)}
-                />
-              </div>
-            );
-          })}
-        </ShortcutGroup>
-      ))}
+      {GROUPS.map((group) => {
+        const visibleActions = ACTIONS.filter((a) => a.group === group && isActionVisible(features, a.id));
+        if (!visibleActions.length) return null;
+        return (
+          <ShortcutGroup key={group} title={t(`grp_${group}` as StringKey)}>
+            {visibleActions.map((a) => {
+              const disabled = isActionDisabled(features, a.id);
+              const changed = keymap[a.id] !== undefined && keymap[a.id]!.join() !== DEFAULT_KEYS[a.id].join();
+              return (
+                <div
+                  key={a.id}
+                  className={`flex items-center gap-3 ${compact ? "min-h-14 py-1.5 ps-4 pe-2" : "border-b border-ink-700/70 py-2 last:border-b-0"} ${disabled ? "opacity-50" : ""}`}
+                >
+                  <span className="flex-1 text-sm">{t(`act_${a.id}` as StringKey)}</span>
+                  {recording === a.id ? (
+                    <span className="animate-pulse rounded-md border border-accent px-2 py-0.5 text-xs text-accent">{t("pressKey")}</span>
+                  ) : (
+                    <KeyCaps bindings={keysFor(a.id, keymap)} empty={t("unbound")} />
+                  )}
+                  <Button
+                    label={t("change")}
+                    size="small"
+                    text
+                    disabled={a.id === "back" || disabled}
+                    onClick={() => setRecording(recording === a.id ? null : a.id)}
+                  />
+                  <Button
+                    icon="pi pi-undo"
+                    size="small"
+                    text
+                    rounded
+                    severity="secondary"
+                    disabled={disabled}
+                    aria-label={t("reset")}
+                    tooltip={t("reset")}
+                    className={changed ? "" : "invisible"}
+                    onClick={() => resetOne(a.id)}
+                  />
+                </div>
+              );
+            })}
+          </ShortcutGroup>
+        );
+      })}
       <Button
         icon="pi pi-refresh"
         label={t("resetAllShortcuts")}

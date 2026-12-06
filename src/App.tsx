@@ -21,6 +21,7 @@ import { Transcript } from "./components/Transcript";
 import { UpNextCard } from "./components/UpNextCard";
 import { LevelIndicator } from "./components/LevelIndicator";
 import { WordPopup, type WordPopupHandle } from "./components/WordPopup";
+import { isActionEnabled, isFeatureEnabled, isFeatureVisible } from "./features";
 import { attachGestures, type GestureHandlers, lineSwipe, type Zone } from "./gestures";
 import { hasHardKeyboard, player, useLang } from "./hooks";
 import { type Lang, getLang, t } from "./i18n";
@@ -183,7 +184,7 @@ export function App({
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [screen]);
+  }, [screen, features]);
 
   const closeTranscript = useCallback(() => setTranscriptOpen(false), []);
 
@@ -335,7 +336,7 @@ export function App({
   // A new video can't open while locked, but leaving one always unlocks.
   useEffect(() => {
     if (screen !== "player") setLocked(false);
-  }, [screen]);
+  }, [screen, features]);
 
   // Keep the screen awake on desktop and mobile while controls are locked.
   useEffect(() => {
@@ -436,6 +437,7 @@ export function App({
   /** Runs an action; returns false if it doesn't apply here. */
   const runAction = useCallback(
     (action: Action): boolean => {
+      if (!isActionEnabled(features, action)) return false;
       const playing = screen === "player";
       if (action === "lock") {
         if (!playing) return false;
@@ -488,8 +490,17 @@ export function App({
       if (playing) wake();
       return true;
     },
-    [screen, locked, panelOpen, transcriptOpen, backToLibrary, openSettings, wake, flash, showLocked, handleBackAction],
+    [features, screen, locked, panelOpen, transcriptOpen, backToLibrary, openSettings, wake, flash, showLocked, handleBackAction],
   );
+
+  useEffect(() => {
+    if (!isFeatureEnabled(features, "fileInfo")) setInfoOpen(false);
+    if (!isFeatureEnabled(features, "shortcuts")) setHelpOpen(false);
+    if (!isFeatureEnabled(features, "settings")) setSettingsOpen(false);
+    if (!isFeatureEnabled(features, "subtitles")) setPanelOpen(false);
+    if (!isFeatureEnabled(features, "transcript")) setTranscriptOpen(false);
+    if (!isFeatureEnabled(features, "speed")) setCustomSpeedOpen(false);
+  }, [features]);
 
   useEffect(() => {
     const table = bindingTable(keymap);
@@ -537,7 +548,7 @@ export function App({
     if (picked && picked.word.trim()) wordPopup.current?.open(e, el, picked);
   };
   const pickWord = (e: React.MouseEvent) => {
-    if (features?.wordLookup === false) return;
+    if (!isFeatureEnabled(features, "wordLookup")) return;
     lookUp(e, e.target as HTMLElement);
   };
 
@@ -553,6 +564,7 @@ export function App({
     const strip = window.innerWidth * EDGE;
     const edge = fromStart <= strip ? "brightness" : fromStart >= window.innerWidth - strip ? "volume" : null;
     if (!edge) return;
+    if (!isFeatureEnabled(features, edge === "brightness" ? "brightness" : "volume")) return;
     if (locked) return showLocked();
     if (wheelSum.current.edge !== edge) wheelSum.current = { edge, sum: 0 };
     wheelSum.current.sum += e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 40 : e.deltaY;
@@ -593,12 +605,13 @@ export function App({
         if (count === 2) runAction("togglePause");
         return;
       }
-      player.runAction(zone === "back" ? "seekBack" : "seekForward");
+      if (!runAction(zone === "back" ? "seekBack" : "seekForward")) return;
       const icon = zone === "back" ? "pi pi-angle-double-left" : "pi pi-angle-double-right";
       flash({ icon, text: `${getSettings().seekStep * (count - 1)}`, at: zone });
     },
     level: (kind, percent) => {
       if (locked) return showLocked();
+      if (!isFeatureEnabled(features, kind === "brightness" ? "brightness" : "volume")) return;
       // Whole steps of 2%, so a slow swipe still adds up.
       const g = gesture.current;
       g.levelSum += percent;
@@ -610,6 +623,10 @@ export function App({
     },
     scrub: (phase, seconds) => {
       const g = gesture.current;
+      if (!isFeatureEnabled(features, "seekBar")) {
+        g.scrubFrom = null;
+        return;
+      }
       if (locked) {
         g.scrubFrom = null;
         if (phase !== "cancel") showLocked();
@@ -636,6 +653,7 @@ export function App({
       const g = gesture.current;
       if (active) {
         if (locked) return showLocked();
+        if (!isFeatureEnabled(features, "speed")) return;
         const now = clock.snapshot();
         if (now.paused) return;
         g.holding = true;
@@ -651,7 +669,7 @@ export function App({
   };
   useEffect(() => {
     const el = root.current;
-    if (!el || screen !== "player" || features?.gestures === false) return;
+    if (!el || screen !== "player" || !isFeatureEnabled(features, "gestures")) return;
     const h = () => gestureHandlers.current!;
     return attachGestures(
       el,
@@ -664,7 +682,7 @@ export function App({
       },
       () => getLang() === "fa",
     );
-  }, [screen]);
+  }, [screen, features]);
 
   /** A sideways swipe on a subtitle line moves to the previous or next line;
    *  dragging a line up or down moves its whole stack. */
@@ -758,13 +776,13 @@ export function App({
       // While a video plays, the page itself doesn't pan or zoom: touches are gestures.
       className={`relative h-full text-zinc-100 ${screen === "player" ? "touch-none" : ""}`}
       onMouseMove={screen === "player" ? wake : undefined}
-      onWheel={screen === "player" && features?.gestures !== false ? onWheel : undefined}
-      onDoubleClick={screen === "player" && features?.gestures !== false ? onDoubleClick : undefined}
+      onWheel={screen === "player" && isFeatureEnabled(features, "gestures") ? onWheel : undefined}
+      onDoubleClick={screen === "player" && isFeatureEnabled(features, "gestures") ? onDoubleClick : undefined}
     >
       {!isTauri && <VideoSurface visible={screen === "player"} loadingIndicator={loadingIndicator} />}
       {screen === "loading" && <LoadingOverlay loadingIndicator={loadingIndicator} />}
       {/* TrackView draws subtitle lines into these two stacks. */}
-      {features?.subtitlesOverlay !== false && (
+      {isFeatureVisible(features, "subtitlesOverlay") && (
         <>
           <div
             id="subs-top"
@@ -786,7 +804,7 @@ export function App({
           />
         </>
       )}
-      {hint && screen === "player" && features?.gestures !== false && <GestureHint hint={hint} />}
+      {hint && screen === "player" && isFeatureEnabled(features, "gestures") && <GestureHint hint={hint} />}
 
       {screen === "player" && (
         <PlayerChrome
@@ -794,25 +812,39 @@ export function App({
           locked={locked}
           features={features}
           onToggleLock={() => runAction("lock")}
-          onBack={() => void backToLibrary()}
-          onToggleSubtitles={() => setPanelOpen((o) => !o)}
-          onInfo={() => setInfoOpen(true)}
-          onToggleTranscript={() => setTranscriptOpen((o) => !o)}
-          onHelp={() => setHelpOpen(true)}
-          onSettings={() => openSettings()}
-          onCustomSpeed={() => setCustomSpeedOpen(true)}
+          onBack={() => {
+            if (isActionEnabled(features, "back")) void backToLibrary();
+          }}
+          onToggleSubtitles={() => {
+            if (isActionEnabled(features, "subtitles")) setPanelOpen((o) => !o);
+          }}
+          onInfo={() => {
+            if (isActionEnabled(features, "info")) setInfoOpen(true);
+          }}
+          onToggleTranscript={() => {
+            if (isActionEnabled(features, "transcript")) setTranscriptOpen((o) => !o);
+          }}
+          onHelp={() => {
+            if (isActionEnabled(features, "help")) setHelpOpen(true);
+          }}
+          onSettings={() => {
+            if (isActionEnabled(features, "settings")) openSettings();
+          }}
+          onCustomSpeed={() => {
+            if (isFeatureEnabled(features, "speed")) setCustomSpeedOpen(true);
+          }}
           onMenuVisibleChange={setMenuOpen}
         />
       )}
       <SubtitlePanel visible={panelOpen && screen === "player"} rtl={rtl} onHide={() => setPanelOpen(false)} />
       <Transcript visible={transcriptOpen && screen === "player"} rtl={rtl} onHide={closeTranscript} />
       {screen === "player" && <LevelIndicator />}
-      {features?.upNext !== false && (
+      {isFeatureVisible(features, "upNext") && (
         <div className="contents" inert={locked}>
           <UpNextCard />
         </div>
       )}
-      {features?.wordLookup !== false && <WordPopup ref={wordPopup} />}
+      {isFeatureVisible(features, "wordLookup") && <WordPopup ref={wordPopup} />}
 
       {screen === "library" && (
         <Library
@@ -861,15 +893,19 @@ export function App({
         currentSpeed={clock.snapshot().speed}
         onHide={() => setCustomSpeedOpen(false)}
       />
-      {features?.contextMenu !== false && (
+      {isFeatureVisible(features, "contextMenu") && (
         <AppContextMenu
           screen={screen}
           locked={locked}
           features={features}
           runAction={runAction}
           onLookUp={lookUp}
-          onBack={() => void backToLibrary()}
-          onCustomSpeed={() => setCustomSpeedOpen(true)}
+          onBack={() => {
+            if (isActionEnabled(features, "back")) void backToLibrary();
+          }}
+          onCustomSpeed={() => {
+            if (isFeatureEnabled(features, "speed")) setCustomSpeedOpen(true);
+          }}
           onVisibleChange={setMenuOpen}
         />
       )}

@@ -197,7 +197,7 @@ export function Beyt(options: BeytOptions = {}) {
       <StrictMode>
         <PrimeReactProvider value={{ ripple: true }}>
           <CrashScreen>
-            <BeytUiProvider classNames={options.classNames}>
+            <BeytUiProvider classNames={options.classNames} features={options.features ?? options.playerFeatures}>
               <App
                 initialFile={options.initialFile}
                 onClose={options.onClose}
@@ -245,4 +245,5 @@ export type { FileSource, HttpFileSourceOptions, RemoteEntry } from "./backend/s
 export { httpServer } from "./backend/remote";
 export type { BeytServer, BeytState, HttpServerOptions } from "./backend/remote";
 export type { Watch as BeytWatch } from "./backend/store";
-export type { PlayerFeatures, BeytFeatures } from "./types";
+export type { PlayerFeatures, BeytFeatures, FeatureState, ResolvedFeatureState } from "./types";
+export type { Action } from "./keymap";

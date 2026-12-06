@@ -1,4 +1,5 @@
 // Shapes shared with the Rust core (see src-tauri/src/media.rs, main.rs, store.rs).
+import type { Action } from "./keymap";
 
 export interface Cue {
   /** Seconds from the start of the video. */
@@ -271,54 +272,85 @@ export type MatchReason =
   | MatchReasonPartial
   | { kind: "error"; message: string };
 
-/** Configurable optional features and UI controls for the Beyt player. */
-export interface PlayerFeatures {
-  /** Top bar back button. Default: true */
-  backButton?: boolean;
-  /** Top bar media title. Default: true */
-  title?: boolean;
-  /** Mobile screen lock button. Default: true */
-  lock?: boolean;
+/** State for a player feature, button, or action.
+ *  - `true` / `"enabled"`: Visible in UI and interactive/allowed.
+ *  - `"disabled"`: Visible in UI in a disabled state; underlying action is blocked.
+ *  - `false` / `"hidden"`: Hidden from UI and underlying action is blocked. */
+export type FeatureState = boolean | "enabled" | "disabled" | "hidden";
 
-  /** Play/pause toggle button. Default: true */
-  playPause?: boolean;
+/** Resolved normalized state for a player feature or action. */
+export type ResolvedFeatureState = "enabled" | "disabled" | "hidden";
+
+/** Configurable optional features, UI controls, and actions for the Beyt player. */
+export interface PlayerFeatures {
+  /** Default state for any feature or action not explicitly configured. Default: "enabled" */
+  all?: FeatureState;
+  /** Fine-grained per-action overrides for any keyboard/programmatic Action. */
+  actions?: Partial<Record<Action, FeatureState>>;
+
+  /** Top bar back button (`back` action). Default: true */
+  backButton?: FeatureState;
+  /** Top bar media title. Default: true */
+  title?: FeatureState;
+  /** Mobile screen lock button (`lock` action). Default: true */
+  lock?: FeatureState;
+
+  /** Play/pause toggle button (`togglePause` action). Default: true */
+  playPause?: FeatureState;
   /** Current time and duration label. Default: true */
-  time?: boolean;
-  /** Timeline seek scrubber bar. Default: true */
-  seekBar?: boolean;
-  /** Auto-pause at end of subtitle line toggle button. Default: true */
-  autoPause?: boolean;
-  /** Transcript view toggle button and sidebar. Default: true */
-  transcript?: boolean;
-  /** Subtitle tracks selector button and panel. Default: true */
-  subtitles?: boolean;
-  /** Playback speed button and menu (1x, 2x, 4x, custom). Default: true */
-  speed?: boolean;
+  time?: FeatureState;
+  /** Timeline seek scrubber bar and seek actions (`seekBack`, `seekForward`, `restart`). Default: true */
+  seekBar?: FeatureState;
+  /** Auto-pause at end of subtitle line toggle button (`autoPause` action). Default: true */
+  autoPause?: FeatureState;
+  /** Transcript view toggle button and sidebar (`transcript` action). Default: true */
+  transcript?: FeatureState;
+  /** Subtitle tracks selector button, panel, and subtitle adjustment actions. Default: true */
+  subtitles?: FeatureState;
+  /** Playback speed button, menu, speed shortcuts, and hold-to-2x gesture. Default: true */
+  speed?: FeatureState;
   /** Video quality selector button and menu for HLS streams. Default: true */
-  quality?: boolean;
-  /** Audio track selector button and menu. Default: true */
-  audioTracks?: boolean;
-  /** Aspect ratio selector button and menu. Default: true */
-  aspectRatio?: boolean;
-  /** File info dialog button. Default: true */
-  fileInfo?: boolean;
-  /** Keyboard shortcuts help dialog button. Default: true */
-  shortcuts?: boolean;
-  /** Settings dialog button. Default: true */
-  settings?: boolean;
-  /** Fullscreen toggle button. Default: true */
-  fullscreen?: boolean;
+  quality?: FeatureState;
+  /** Audio track selector button, menu, and `cycleAudio` action. Default: true */
+  audioTracks?: FeatureState;
+  /** Aspect ratio selector button, menu, and `aspect` action. Default: true */
+  aspectRatio?: FeatureState;
+  /** File info dialog button (`info` action). Default: true */
+  fileInfo?: FeatureState;
+  /** Keyboard shortcuts help dialog button (`help` action). Default: true */
+  shortcuts?: FeatureState;
+  /** Settings dialog button (`settings` action). Default: true */
+  settings?: FeatureState;
+  /** Fullscreen toggle button (`fullscreen` action and double-click). Default: true */
+  fullscreen?: FeatureState;
+  /** Narrow-screen overflow `⋯` menu button. Default: true */
+  moreMenu?: FeatureState;
+
+  /** Volume up/down/mute actions and wheel/swipe volume gestures. Default: true */
+  volume?: FeatureState;
+  /** Brightness up/down actions and wheel/swipe brightness gestures. Default: true */
+  brightness?: FeatureState;
+  /** Subtitle line navigation (`prevLine`, `nextLine`, `replayLine`, swipe, play line). Default: true */
+  lineNavigation?: FeatureState;
+  /** Save subtitle line to vocabulary (`saveLine` action and context menu). Default: true */
+  saveLine?: FeatureState;
+  /** Copy subtitle line in context menu. Default: true */
+  copyLine?: FeatureState;
+  /** External translate subtitle line in context menu (Android). Default: true */
+  translateLine?: FeatureState;
+  /** Quit/close player action (`quit`). Default: true */
+  quit?: FeatureState;
 
   /** On-screen subtitle overlay tracks (subs-top and subs-bottom). Default: true */
-  subtitlesOverlay?: boolean;
+  subtitlesOverlay?: FeatureState;
   /** Word click popup for dictionary lookups and saving. Default: true */
-  wordLookup?: boolean;
+  wordLookup?: FeatureState;
   /** Right-click app context menu. Default: true */
-  contextMenu?: boolean;
+  contextMenu?: FeatureState;
   /** Mouse wheel and touch gesture controls (volume, brightness, seek). Default: true */
-  gestures?: boolean;
+  gestures?: FeatureState;
   /** "Up Next" episode countdown card. Default: true */
-  upNext?: boolean;
+  upNext?: FeatureState;
 }
 
 export type BeytFeatures = PlayerFeatures;

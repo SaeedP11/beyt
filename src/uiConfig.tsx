@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
+import type { PlayerFeatures } from "./types";
 
 export interface BeytClassNames {
   topBar?: string;
@@ -26,19 +27,22 @@ export interface BeytClassNames {
 
 interface BeytUiContextValue {
   classNames: BeytClassNames;
+  features?: PlayerFeatures;
 }
 
 const BeytUiContext = createContext<BeytUiContextValue>({ classNames: {} });
 
 export function BeytUiProvider({
   classNames,
+  features,
   children,
 }: {
   classNames?: BeytClassNames;
+  features?: PlayerFeatures;
   children: ReactNode;
 }) {
   return (
-    <BeytUiContext.Provider value={{ classNames: classNames ?? {} }}>
+    <BeytUiContext.Provider value={{ classNames: classNames ?? {}, features }}>
       {children}
     </BeytUiContext.Provider>
   );

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, isAndroid } from "../api";
 import { audioItems, audioMenuLabel } from "../audio";
 import * as clock from "../clock";
+import { isActionDisabled, isActionVisible, isFeatureDisabled, isFeatureVisible } from "../features";
 import { hasHardKeyboard, player } from "../hooks";
 import { t } from "../i18n";
 import { type Action, type Keymap, keyParts, keysFor } from "../keymap";
@@ -40,17 +41,24 @@ interface Props {
  * A menu row: icon slot, label, then the action's first shortcut or a submenu
  * arrow at the end. Every row uses this so icons and labels line up.
  */
-function row(label: string, icon: string | null, end: string | MenuItem[] | undefined, command?: () => void): MenuItem {
+function row(
+  label: string,
+  icon: string | null,
+  end: string | MenuItem[] | undefined,
+  command?: () => void,
+  disabled?: boolean,
+): MenuItem {
   const items = Array.isArray(end) ? end : undefined;
   const keys = typeof end === "string" ? end : undefined;
   return {
     label,
     // For the sheet menu; the context menu draws rows with the template.
     icon: icon ?? undefined,
-    command,
+    command: disabled ? undefined : command,
+    disabled,
     items,
     template: (_item: MenuItem, o: MenuItemOptions) => (
-      <a className={`${o.className} gap-3`}>
+      <a className={`${o.className} gap-3 ${disabled ? "pointer-events-none opacity-50" : ""}`}>
         <span className={`${o.iconClassName} m-0! w-4 shrink-0 ${icon ?? ""}`} />
         <span className={`${o.labelClassName} flex-1`}>{label}</span>
         {keys && (
@@ -84,13 +92,17 @@ export function AppContextMenu(props: Props) {
       if (p.screen === "loading" || target.closest(QUIET)) return;
 
       const keymap = getSettings().keymap;
-      setModel(
+      const nextModel = cleanSeparators(
         p.screen !== "player"
-          ? libraryItems(keymap, p.runAction)
+          ? libraryItems(keymap, p.runAction, p.features)
           : p.locked
-            ? [actionRow("lock", t("unlock"), "pi pi-lock-open", keymap, p.runAction)]
+            ? isActionVisible(p.features, "lock")
+              ? [actionRow("lock", t("unlock"), "pi pi-lock-open", keymap, p.runAction, isActionDisabled(p.features, "lock"))]
+              : []
             : playerItems(target, e, keymap, p),
       );
+      if (nextModel.length === 0) return;
+      setModel(nextModel);
       if (sheetEdge()) {
         setSheetOpen(true);
         p.onVisibleChange(true);
@@ -122,32 +134,66 @@ export function AppContextMenu(props: Props) {
   );
 }
 
-function actionRow(action: Action, label: string, icon: string | null, keymap: Keymap, run: (a: Action) => void) {
-  return row(label, icon, keysFor(action, keymap)[0], () => run(action));
+function cleanSeparators(items: MenuItem[]): MenuItem[] {
+  const out: MenuItem[] = [];
+  for (const item of items) {
+    if (item.separator) {
+      if (out.length > 0 && !out[out.length - 1]!.separator) out.push(item);
+    } else {
+      out.push(item);
+    }
+  }
+  if (out.length > 0 && out[out.length - 1]!.separator) out.pop();
+  return out;
+}
+
+function actionRow(
+  action: Action,
+  label: string,
+  icon: string | null,
+  keymap: Keymap,
+  run: (a: Action) => void,
+  disabled?: boolean,
+) {
+  return row(label, icon, keysFor(action, keymap)[0], () => run(action), disabled);
 }
 
 /** Keyboard shortcuts, offered only when there is a keyboard to press them on. */
-function helpRow(keymap: Keymap, run: (a: Action) => void): MenuItem[] {
-  return hasHardKeyboard() ? [actionRow("help", t("shortcutsTitle"), "pi pi-question-circle", keymap, run)] : [];
+function helpRow(keymap: Keymap, run: (a: Action) => void, features?: PlayerFeatures): MenuItem[] {
+  return hasHardKeyboard() && isActionVisible(features, "help")
+    ? [actionRow("help", t("shortcutsTitle"), "pi pi-question-circle", keymap, run, isActionDisabled(features, "help"))]
+    : [];
 }
 
 /** The audio tracks, and adding or removing audio files. */
-function audioRow(): MenuItem {
-  const { tracks, actions } = audioItems((label, icon, command, disabled) => ({
-    ...row(label, icon, undefined, command),
+function audioRow(disabled?: boolean): MenuItem {
+  const { tracks, actions } = audioItems((label, icon, command, itemDisabled) =>
+    row(label, icon, undefined, command, itemDisabled || disabled),
+  );
+  return row(
+    audioMenuLabel(),
+    "pi pi-headphones",
+    [...tracks, ...(tracks.length ? [{ separator: true }] : []), ...actions],
+    undefined,
     disabled,
-  }));
-  return row(audioMenuLabel(), "pi pi-headphones", [...tracks, ...(tracks.length ? [{ separator: true }] : []), ...actions]);
+  );
 }
 
-function libraryItems(keymap: Keymap, run: (a: Action) => void): MenuItem[] {
-  return [
-    ...helpRow(keymap, run),
-    actionRow("settings", t("settings"), "pi pi-cog", keymap, run),
-    actionRow("fullscreen", t("fullscreen"), "pi pi-window-maximize", keymap, run),
-    { separator: true },
-    actionRow("quit", t("act_quit"), "pi pi-power-off", keymap, run),
-  ];
+function libraryItems(keymap: Keymap, run: (a: Action) => void, features?: PlayerFeatures): MenuItem[] {
+  const items: MenuItem[] = [...helpRow(keymap, run, features)];
+  if (isActionVisible(features, "settings")) {
+    items.push(actionRow("settings", t("settings"), "pi pi-cog", keymap, run, isActionDisabled(features, "settings")));
+  }
+  if (isActionVisible(features, "fullscreen")) {
+    items.push(
+      actionRow("fullscreen", t("fullscreen"), "pi pi-window-maximize", keymap, run, isActionDisabled(features, "fullscreen")),
+    );
+  }
+  if (isActionVisible(features, "quit")) {
+    items.push({ separator: true });
+    items.push(actionRow("quit", t("act_quit"), "pi pi-power-off", keymap, run, isActionDisabled(features, "quit")));
+  }
+  return items;
 }
 
 function playerItems(
@@ -164,42 +210,126 @@ function playerItems(
   if (line) {
     const isWord = target.classList.contains("word");
     const word = isWord ? (target.textContent ?? "").trim() : "";
-    if (word && features?.wordLookup !== false) {
+    if (word && isFeatureVisible(features, "wordLookup")) {
       // After the menu's own click has finished, or the popup would see it as an outside click.
-      items.push(row(t("lookUp", { word }), "pi pi-book", undefined, () => setTimeout(() => onLookUp(event, target))));
+      items.push(
+        row(
+          t("lookUp", { word }),
+          "pi pi-book",
+          undefined,
+          () => setTimeout(() => onLookUp(event, target)),
+          isFeatureDisabled(features, "wordLookup"),
+        ),
+      );
     }
-    items.push(
-      row(t("playThisLine"), "pi pi-replay", undefined, () => player.playLine(line)),
-      row(t("copyLine"), "pi pi-copy", undefined, () => {
-        void navigator.clipboard.writeText(line.cue.text).then(() => toast(t("copied")));
-      }),
-      ...(isAndroid
-        ? [row(t("translateLine"), "pi pi-language", undefined, () => translateExternally(line.cue.text, line.view.track.lang))]
-        : []),
-      row(t("saveThisLine"), "pi pi-bookmark", undefined, () => void player.saveLine(line)),
-      { separator: true },
-    );
+    if (isFeatureVisible(features, "lineNavigation")) {
+      items.push(
+        row(
+          t("playThisLine"),
+          "pi pi-replay",
+          undefined,
+          () => player.playLine(line),
+          isFeatureDisabled(features, "lineNavigation"),
+        ),
+      );
+    }
+    if (isFeatureVisible(features, "copyLine")) {
+      items.push(
+        row(
+          t("copyLine"),
+          "pi pi-copy",
+          undefined,
+          () => {
+            void navigator.clipboard.writeText(line.cue.text).then(() => toast(t("copied")));
+          },
+          isFeatureDisabled(features, "copyLine"),
+        ),
+      );
+    }
+    if (isAndroid && isFeatureVisible(features, "translateLine")) {
+      items.push(
+        row(
+          t("translateLine"),
+          "pi pi-language",
+          undefined,
+          () => translateExternally(line.cue.text, line.view.track.lang),
+          isFeatureDisabled(features, "translateLine"),
+        ),
+      );
+    }
+    if (isActionVisible(features, "saveLine")) {
+      items.push(
+        row(
+          t("saveThisLine"),
+          "pi pi-bookmark",
+          undefined,
+          () => void player.saveLine(line),
+          isActionDisabled(features, "saveLine"),
+        ),
+      );
+    }
+    items.push({ separator: true });
   }
 
   const { paused, speed } = clock.snapshot();
-  items.push(
-    actionRow("togglePause", paused ? t("play") : t("pause"), paused ? "pi pi-play" : "pi pi-pause", keymap, run),
-  );
-  if (!line) items.push(actionRow("replayLine", t("act_replayLine"), "pi pi-replay", keymap, run));
-  items.push(actionRow("restart", t("act_restart"), "pi pi-step-backward-alt", keymap, run));
-  if (player.selectedView() && features?.autoPause !== false) {
-    items.push(actionRow("autoPause", t("autoPause"), player.autoPause ? "pi pi-check" : null, keymap, run));
+  if (isActionVisible(features, "togglePause")) {
+    items.push(
+      actionRow(
+        "togglePause",
+        paused ? t("play") : t("pause"),
+        paused ? "pi pi-play" : "pi pi-pause",
+        keymap,
+        run,
+        isActionDisabled(features, "togglePause"),
+      ),
+    );
   }
-  if (features?.speed !== false) {
+  if (!line && isActionVisible(features, "replayLine")) {
+    items.push(
+      actionRow("replayLine", t("act_replayLine"), "pi pi-replay", keymap, run, isActionDisabled(features, "replayLine")),
+    );
+  }
+  if (isActionVisible(features, "restart")) {
+    items.push(
+      actionRow(
+        "restart",
+        t("act_restart"),
+        "pi pi-step-backward-alt",
+        keymap,
+        run,
+        isActionDisabled(features, "restart"),
+      ),
+    );
+  }
+  if (player.selectedView() && isActionVisible(features, "autoPause")) {
+    items.push(
+      actionRow(
+        "autoPause",
+        t("autoPause"),
+        player.autoPause ? "pi pi-check" : null,
+        keymap,
+        run,
+        isActionDisabled(features, "autoPause"),
+      ),
+    );
+  }
+  if (isFeatureVisible(features, "speed")) {
+    const speedDisabled = isFeatureDisabled(features, "speed");
     items.push(
       row(
         `${t("speed")}: ${speedLabel(speed)}`,
         "pi pi-gauge",
         [
           ...SPEEDS.map((n) =>
-            row(n === 1 ? `1× (${t("speedNormal")})` : `${n}×`, Math.abs(n - speed) < 0.01 ? "pi pi-check" : null, undefined, () => {
-              void api.setMpvOption("speed", String(n)).then(() => toast(t("speedToast", { n: n === 1 ? "1.0" : n })));
-            }),
+            row(
+              n === 1 ? `1× (${t("speedNormal")})` : `${n}×`,
+              Math.abs(n - speed) < 0.01 ? "pi pi-check" : null,
+              undefined,
+              () => {
+                void api.setMpvOption("speed", String(n)).then(() => toast(t("speedToast", { n: n === 1 ? "1.0" : n })));
+              },
+              speedDisabled,
+            ),
           ),
           { separator: true },
           row(
@@ -207,50 +337,77 @@ function playerItems(
             !SPEEDS.some((n) => Math.abs(n - speed) < 0.01) ? "pi pi-check" : "pi pi-sliders-h",
             undefined,
             () => setTimeout(onCustomSpeed),
+            speedDisabled,
           ),
         ],
+        undefined,
+        speedDisabled,
       ),
     );
   }
-  if (features?.audioTracks !== false) {
-    items.push(audioRow());
+  if (isFeatureVisible(features, "audioTracks")) {
+    items.push(audioRow(isFeatureDisabled(features, "audioTracks")));
   }
-  if (features?.aspectRatio !== false) {
+  if (isFeatureVisible(features, "aspectRatio")) {
+    const aspectDisabled = isFeatureDisabled(features, "aspectRatio");
     items.push(
       row(
         `${t("aspect")}: ${aspectLabel(player.aspect)}`,
         "pi pi-expand",
-        ASPECTS.map((a) => row(aspectLabel(a), a === player.aspect ? "pi pi-check" : null, undefined, () => player.setAspect(a))),
+        ASPECTS.map((a) =>
+          row(aspectLabel(a), a === player.aspect ? "pi pi-check" : null, undefined, () => player.setAspect(a), aspectDisabled),
+        ),
+        undefined,
+        aspectDisabled,
       ),
     );
   }
   items.push({ separator: true });
-  if (features?.subtitles !== false) {
-    items.push(actionRow("subtitles", t("tracks"), "pi pi-comments", keymap, run));
+  if (isActionVisible(features, "subtitles")) {
+    items.push(actionRow("subtitles", t("tracks"), "pi pi-comments", keymap, run, isActionDisabled(features, "subtitles")));
   }
-  if (player.selectedView() && features?.transcript !== false) {
-    items.push(actionRow("transcript", t("transcript"), "pi pi-align-left", keymap, run));
+  if (player.selectedView() && isActionVisible(features, "transcript")) {
+    items.push(
+      actionRow("transcript", t("transcript"), "pi pi-align-left", keymap, run, isActionDisabled(features, "transcript")),
+    );
   }
-  if (features?.fileInfo !== false) {
-    items.push(actionRow("info", t("fileInfo"), "pi pi-info-circle", keymap, run));
-  }
-  items.push({ separator: true });
-  if (features?.fullscreen !== false) {
-    items.push(actionRow("fullscreen", t("fullscreen"), "pi pi-window-maximize", keymap, run));
-  }
-  if (features?.shortcuts !== false) {
-    items.push(...helpRow(keymap, run));
-  }
-  if (features?.settings !== false) {
-    items.push(actionRow("settings", t("settings"), "pi pi-cog", keymap, run));
+  if (isActionVisible(features, "info")) {
+    items.push(actionRow("info", t("fileInfo"), "pi pi-info-circle", keymap, run, isActionDisabled(features, "info")));
   }
   items.push({ separator: true });
-  if (features?.lock !== false) {
-    items.push(actionRow("lock", t("lock"), "pi pi-lock", keymap, run));
+  if (isActionVisible(features, "fullscreen")) {
+    items.push(
+      actionRow(
+        "fullscreen",
+        t("fullscreen"),
+        "pi pi-window-maximize",
+        keymap,
+        run,
+        isActionDisabled(features, "fullscreen"),
+      ),
+    );
+  }
+  if (isActionVisible(features, "help")) {
+    items.push(...helpRow(keymap, run, features));
+  }
+  if (isActionVisible(features, "settings")) {
+    items.push(actionRow("settings", t("settings"), "pi pi-cog", keymap, run, isActionDisabled(features, "settings")));
+  }
+  items.push({ separator: true });
+  if (isActionVisible(features, "lock")) {
+    items.push(actionRow("lock", t("lock"), "pi pi-lock", keymap, run, isActionDisabled(features, "lock")));
   }
   // Not the "back" action: with a panel open that only closes the panel.
-  if (features?.backButton !== false) {
-    items.push(row(t("back"), "pi pi-arrow-left rtl:rotate-180", keysFor("back", keymap)[0], onBack));
+  if (isActionVisible(features, "back")) {
+    items.push(
+      row(
+        t("back"),
+        "pi pi-arrow-left rtl:rotate-180",
+        keysFor("back", keymap)[0],
+        onBack,
+        isActionDisabled(features, "back"),
+      ),
+    );
   }
   return items;
 }

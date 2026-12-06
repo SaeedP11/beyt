@@ -5,10 +5,12 @@ import { InputIcon } from "primereact/inputicon";
 import { InputText } from "primereact/inputtext";
 import { useState } from "react";
 
+import { isActionDisabled, isActionVisible } from "../features";
 import { type StringKey, t } from "../i18n";
 import { ACTIONS, GROUPS, keysFor } from "../keymap";
 import { useDialogMotion } from "../motion";
 import { useSettings } from "../settings";
+import { useBeytUi } from "../uiConfig";
 import { KeyCaps } from "./KeyCaps";
 
 interface Props {
@@ -21,13 +23,19 @@ interface Props {
 export function ShortcutsDialog({ visible, onHide, onCustomise }: Props) {
   const motion = useDialogMotion();
   const { keymap } = useSettings();
+  const { features } = useBeytUi();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
 
   const groups = GROUPS.map((group) => ({
     group,
-    rows: ACTIONS.filter((a) => a.group === group)
-      .map((a) => ({ id: a.id, label: t(`act_${a.id}` as StringKey), keys: keysFor(a.id, keymap) }))
+    rows: ACTIONS.filter((a) => a.group === group && isActionVisible(features, a.id))
+      .map((a) => ({
+        id: a.id,
+        label: t(`act_${a.id}` as StringKey),
+        keys: keysFor(a.id, keymap),
+        disabled: isActionDisabled(features, a.id),
+      }))
       .filter((r) => !q || r.label.toLowerCase().includes(q) || r.keys.some((k) => k.toLowerCase().includes(q))),
   })).filter((g) => g.rows.length);
 
@@ -68,7 +76,7 @@ export function ShortcutsDialog({ visible, onHide, onCustomise }: Props) {
             </h3>
             <ul className="divide-y divide-ink-700/70">
               {rows.map((row) => (
-                <li key={row.id} className="flex items-center justify-between gap-4 py-2">
+                <li key={row.id} className={`flex items-center justify-between gap-4 py-2 ${row.disabled ? "opacity-45" : ""}`}>
                   <span className="text-sm text-zinc-200">{row.label}</span>
                   <KeyCaps bindings={row.keys} empty={t("unbound")} />
                 </li>
