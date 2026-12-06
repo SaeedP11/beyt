@@ -169,15 +169,50 @@ function outlineShadow(px: number): string {
   ].join(", ");
 }
 
+const WEB_FONT_URLS: Record<string, string> = {
+  "Noto Naskh Arabic": "https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap",
+  "Noto Sans Arabic": "https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap",
+  Sahel: "https://cdn.jsdelivr.net/npm/sahel-font@3.4.0/dist/font-face.css",
+  Samim: "https://cdn.jsdelivr.net/npm/samim-font@4.0.5/dist/font-face.css",
+  Shabnam: "https://cdn.jsdelivr.net/npm/shabnam-font@5.0.0/dist/font-face.css",
+  Inter: "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap",
+  "Noto Sans": "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap",
+  Roboto: "https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap",
+  "Open Sans": "https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap",
+  Ubuntu: "https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;700&display=swap",
+  "Plus Jakarta Sans": "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap",
+};
+
+const loadedFonts = new Set<string>();
+
+/** Injects a stylesheet for supported web fonts on demand when selected. */
+function ensureFontLoaded(fontName: string): void {
+  const key = fontName.trim();
+  if (!key || loadedFonts.has(key) || typeof document === "undefined") return;
+  const href = WEB_FONT_URLS[key];
+  if (!href) return;
+  loadedFonts.add(key);
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = href;
+  link.dataset.beytFont = key;
+  document.head.appendChild(link);
+}
+
 /** Makes settings take effect; `prev` is null on first load (apply everything). */
 function apply(s: Settings, prev: Settings | null): void {
   const root = document.documentElement.style;
-  root.setProperty("--sub-font-persian", `"${s.fontPersian}", "Vazirmatn", "Noto Naskh Arabic", sans-serif`);
-  root.setProperty("--sub-font-latin", `"${s.fontLatin}", "Inter", "Noto Sans", sans-serif`);
+  const faFont = s.fontPersian.trim().replace(/"/g, "");
+  const enFont = s.fontLatin.trim().replace(/"/g, "");
+  root.setProperty("--sub-font-persian", `${faFont ? `"${faFont}", ` : ""}"Vazirmatn", "Noto Naskh Arabic", sans-serif`);
+  root.setProperty("--sub-font-latin", `${enFont ? `"${enFont}", ` : ""}"Inter", "Noto Sans", sans-serif`);
   root.setProperty("--sub-outline", outlineShadow(s.outline));
   root.setProperty("--sub-gap", `${s.trackGap}em`);
   root.setProperty("--sub-bottom", `${s.bottomMargin}%`);
   root.setProperty("--sub-top", `${s.topMargin}%`);
+
+  if (!prev || prev.fontPersian !== s.fontPersian) ensureFontLoaded(s.fontPersian);
+  if (!prev || prev.fontLatin !== s.fontLatin) ensureFontLoaded(s.fontLatin);
 
   if (!prev || prev.uiLanguage !== s.uiLanguage) {
     setFollowsApp(s.uiLanguage === null);
