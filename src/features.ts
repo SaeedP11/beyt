@@ -1,3 +1,4 @@
+import { isTauri } from "./api";
 import type { Action } from "./keymap";
 import type { FeatureState, PlayerFeatures, ResolvedFeatureState } from "./types";
 
@@ -63,7 +64,12 @@ export function resolveFeatureState(
   key: FeatureKey,
 ): ResolvedFeatureState {
   const defaultState = normalizeFeatureState(features?.all, "enabled");
-  return normalizeFeatureState(features?.[key], defaultState);
+  const resolved = normalizeFeatureState(features?.[key], defaultState);
+  // Fullscreen is disabled in browser builds.
+  if (key === "fullscreen" && !isTauri && resolved === "enabled") {
+    return "disabled";
+  }
+  return resolved;
 }
 
 /** Resolves the effective state of an Action, checking `features.actions[action]` before its feature group. */
@@ -72,8 +78,14 @@ export function resolveActionState(
   action: Action,
 ): ResolvedFeatureState {
   const override = features?.actions?.[action];
-  if (override !== undefined) return normalizeFeatureState(override);
-  return resolveFeatureState(features, ACTION_TO_FEATURE[action]);
+  const resolved =
+    override !== undefined
+      ? normalizeFeatureState(override)
+      : resolveFeatureState(features, ACTION_TO_FEATURE[action]);
+  if (action === "fullscreen" && !isTauri && resolved === "enabled") {
+    return "disabled";
+  }
+  return resolved;
 }
 
 export function isFeatureVisible(features: PlayerFeatures | undefined, key: FeatureKey): boolean {

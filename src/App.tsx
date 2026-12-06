@@ -585,9 +585,9 @@ export function App({
     else player.adjustVolume(-steps * 5);
   };
 
-  /** Double-clicking the player toggles fullscreen. */
+  /** Double-clicking the player toggles fullscreen (native Tauri builds only). */
   const onDoubleClick = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
+    if (!isTauri || e.button !== 0 || !isFeatureEnabled(features, "fullscreen")) return;
     const target = e.target as HTMLElement | null;
     if (
       target?.closest(
@@ -786,7 +786,11 @@ export function App({
       className={`relative h-full text-zinc-100 ${screen === "player" ? "touch-none" : ""}`}
       onMouseMove={screen === "player" ? wake : undefined}
       onWheel={screen === "player" && isFeatureEnabled(features, "gestures") ? onWheel : undefined}
-      onDoubleClick={screen === "player" && isFeatureEnabled(features, "gestures") ? onDoubleClick : undefined}
+      onDoubleClick={
+        isTauri && screen === "player" && isFeatureEnabled(features, "gestures") && isFeatureEnabled(features, "fullscreen")
+          ? onDoubleClick
+          : undefined
+      }
     >
       {!isTauri && <VideoSurface visible={screen === "player"} loadingIndicator={loadingIndicator} />}
       {screen === "loading" && <LoadingOverlay loadingIndicator={loadingIndicator} />}

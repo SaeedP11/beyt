@@ -152,7 +152,9 @@ export function PlayerChrome({
             label: t("fullscreen"),
             icon: "pi pi-window-maximize",
             disabled: isFeatureDisabled(features, "fullscreen"),
-            command: () => void api.toggleFullscreen(),
+            command: () => {
+              if (isFeatureEnabled(features, "fullscreen")) void api.toggleFullscreen();
+            },
           },
         ]
       : []),

@@ -432,8 +432,8 @@ export const webApi = {
     }
   },
   async toggleFullscreen(): Promise<void> {
+    // Fullscreen is disabled in browser builds; only exit if somehow active.
     if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
   },
   async quit(): Promise<void> {
     savePosition();
