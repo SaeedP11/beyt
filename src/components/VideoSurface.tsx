@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { engine } from "../backend/engine";
+import { cx, useBeytUi } from "../uiConfig";
 
 function DefaultLoader() {
   return (
@@ -14,6 +15,7 @@ function DefaultLoader() {
 /** The picture in the browser build, where there is no mpv window under the page.
  *  Clicks pass through to the app, which handles them like it does on the desktop. */
 export function VideoSurface({ visible, loadingIndicator }: { visible: boolean; loadingIndicator?: ReactNode }) {
+  const { classNames } = useBeytUi();
   const host = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(() => engine.isLoading());
 
@@ -39,7 +41,7 @@ export function VideoSurface({ visible, loadingIndicator }: { visible: boolean; 
         <div
           aria-live="polite"
           aria-busy="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30"
+          className={cx("beyt-loading-overlay pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30", classNames.loadingOverlay)}
         >
           {loadingIndicator ?? <DefaultLoader />}
         </div>

@@ -159,7 +159,7 @@ export function App({
   }, []);
 
   useEffect(() => {
-    if (screen !== "player" || !openedViaOpenWith.current || countedThisSession.current) return;
+    if (!isTauri || screen !== "player" || !openedViaOpenWith.current || countedThisSession.current) return;
     countedThisSession.current = true;
 
     const timer = window.setTimeout(async () => {

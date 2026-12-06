@@ -13,6 +13,7 @@ import { ASPECTS, aspectLabel, SPEEDS, speedLabel } from "../player";
 import { useSettings } from "../settings";
 import type { PlayerFeatures } from "../types";
 import { fmtTime, toast } from "../ui";
+import { cx, useBeytUi } from "../uiConfig";
 import { SeekBar } from "./SeekBar";
 import { PopupMenu, type PopupMenuHandle } from "./SheetMenu";
 
@@ -175,13 +176,15 @@ export function PlayerChrome({
     ...(audio.tracks.length ? [{ label: t("audioTrack"), items: audio.tracks }, { separator: true }] : []),
     ...audio.actions,
   ];
+  const { classNames } = useBeytUi();
   const [dragging, setDragging] = useState<number | null>(null);
   const time = dragging ?? p.time;
   const duration = Math.max(p.duration, 0.1);
   const fade = `transition-opacity duration-300 ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`;
   // Smaller buttons on phones, so the whole bar fits a 320px-wide screen.
-  const size = narrow ? "size-10" : "";
-  const plain = `${size} text-white`;
+  const btnBase = cx("beyt-control-btn", classNames.controlButton);
+  const size = cx(btnBase, narrow ? "size-10" : "");
+  const plain = cx(size, "text-white");
   // Locked controls stay in view, dimmed, so it's clear why they don't respond.
   const disabled = `transition-opacity duration-200 ${locked ? "opacity-35" : ""}`;
 
@@ -192,7 +195,10 @@ export function PlayerChrome({
 
   return (
     <>
-      <div className={`dark absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/75 to-transparent px-2 pb-10 pt-2 sm:gap-3 sm:px-4 sm:pt-3 ${fade}`}>
+      <div
+        className={cx("beyt-top-bar dark absolute inset-x-0 top-0 flex items-center gap-2 px-2 pb-10 pt-2 sm:gap-3 sm:px-4 sm:pt-3", fade, classNames.topBar)}
+        style={{ backgroundImage: "var(--beyt-chrome-top-bg)" }}
+      >
         <div inert={locked} className={`flex min-w-0 flex-1 items-center gap-2 sm:gap-3 ${disabled}`}>
           {features?.backButton !== false && (
             <Button
@@ -204,11 +210,11 @@ export function PlayerChrome({
               tooltip={t("back")}
               tooltipOptions={{ position: "bottom" }}
               onClick={onBack}
-              className="shrink-0 text-white"
+              className={cx("shrink-0 text-white", btnBase)}
             />
           )}
           {features?.title !== false && (
-            <h1 className="min-w-0 truncate text-base font-semibold drop-shadow sm:text-lg" dir="auto">
+            <h1 className={cx("beyt-top-title min-w-0 truncate text-base font-semibold drop-shadow sm:text-lg", classNames.topTitle)} dir="auto">
               {player.media?.title}
             </h1>
           )}
@@ -230,7 +236,8 @@ export function PlayerChrome({
 
       <div
         inert={locked}
-        className={`dark absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-2 pb-2 pt-12 sm:px-5 sm:pb-3 ${fade}`}
+        className={cx("beyt-bottom-bar dark absolute inset-x-0 bottom-0 px-2 pb-2 pt-12 sm:px-5 sm:pb-3", fade, classNames.bottomBar)}
+        style={{ backgroundImage: "var(--beyt-chrome-bottom-bg)" }}
       >
         <div className={disabled}>
           {features?.seekBar !== false && (
@@ -250,7 +257,7 @@ export function PlayerChrome({
               />
             )}
             {features?.time !== false && (
-              <span className="ms-1 min-w-0 truncate whitespace-nowrap text-sm tabular-nums text-zinc-200 sm:ms-2" dir="ltr">
+              <span className={cx("beyt-time-label ms-1 min-w-0 truncate whitespace-nowrap text-sm tabular-nums text-zinc-200 sm:ms-2", classNames.timeLabel)} dir="ltr">
                 {fmtTime(time)} <span className="text-zinc-500">/ {fmtTime(p.duration)}</span>
               </span>
             )}

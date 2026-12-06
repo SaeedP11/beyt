@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 
 import { fmtTime } from "../ui";
+import { cx, useBeytUi } from "../uiConfig";
 
 interface Props {
   time: number;
@@ -16,6 +17,7 @@ interface Props {
  * Hovering shows the time under the pointer.
  */
 export function SeekBar({ time, duration, onScrub, onSeek }: Props) {
+  const { classNames } = useBeytUi();
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
@@ -57,27 +59,47 @@ export function SeekBar({ time, duration, onScrub, onSeek }: Props) {
       aria-valuenow={Math.round(time)}
       aria-valuetext={fmtTime(time)}
       tabIndex={-1}
-      className="group relative flex h-5 cursor-pointer touch-none items-center"
+      className={cx("beyt-seekbar group relative flex h-5 cursor-pointer touch-none items-center", classNames.seekBar)}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => finish(e, true)}
       onPointerCancel={(e) => finish(e, false)}
       onPointerLeave={() => setHover(null)}
     >
-      <div className={`relative w-full rounded-full bg-white/25 transition-[height] duration-150 ${active ? "h-1.5" : "h-1"}`}>
-        {hover !== null && !scrubbing && (
-          <div className="absolute inset-y-0 start-0 rounded-full bg-white/25" style={{ width: `${hover * 100}%` }} />
+      <div
+        className={cx(
+          "beyt-seekbar-track relative w-full rounded-full transition-[height] duration-150",
+          active ? "h-1.5" : "h-1",
+          classNames.seekTrack,
         )}
-        <div className="absolute inset-y-0 start-0 rounded-full bg-accent" style={{ width: `${played * 100}%` }} />
+        style={{ backgroundColor: "var(--beyt-seek-track)" }}
+      >
+        {hover !== null && !scrubbing && (
+          <div
+            className={cx("beyt-seekbar-hover absolute inset-y-0 start-0 rounded-full", classNames.seekHover)}
+            style={{ width: `${hover * 100}%`, backgroundColor: "var(--beyt-seek-hover)" }}
+          />
+        )}
         <div
-          className={`absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow transition-transform duration-150 ${active ? "scale-100" : "scale-0"}`}
-          style={{ left: `${played * 100}%` }}
+          className={cx("beyt-seekbar-fill absolute inset-y-0 start-0 rounded-full", classNames.seekFill)}
+          style={{ width: `${played * 100}%`, backgroundColor: "var(--beyt-seek-fill)" }}
+        />
+        <div
+          className={cx(
+            "beyt-seekbar-thumb absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full shadow transition-transform duration-150",
+            active ? "scale-100" : "scale-0",
+            classNames.seekThumb,
+          )}
+          style={{ left: `${played * 100}%`, backgroundColor: "var(--beyt-seek-thumb)" }}
         />
       </div>
       {hover !== null && (
         <div
-          className="pointer-events-none absolute bottom-full mb-1.5 -translate-x-1/2 rounded bg-black/80 px-1.5 py-0.5 text-xs tabular-nums text-white"
-          style={{ left: `${(scrubbing ? played : hover) * 100}%` }}
+          className={cx(
+            "beyt-seekbar-tooltip pointer-events-none absolute bottom-full mb-1.5 -translate-x-1/2 rounded px-1.5 py-0.5 text-xs tabular-nums text-white",
+            classNames.seekTooltip,
+          )}
+          style={{ left: `${(scrubbing ? played : hover) * 100}%`, backgroundColor: "var(--beyt-seek-tooltip-bg)" }}
         >
           {fmtTime((scrubbing ? played : hover) * duration)}
         </div>

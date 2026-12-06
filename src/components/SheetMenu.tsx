@@ -9,6 +9,7 @@ import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { getLang } from "../i18n";
 import { popupMotions, usePanelMotion } from "../motion";
 import { sheetEdge, useSheetEdge } from "../sheet";
+import { cx, useBeytUi } from "../uiConfig";
 
 interface ListProps {
   items: MenuItem[];
@@ -84,6 +85,7 @@ export function MenuSheet({
   nested?: ListProps["nested"];
   onHide: () => void;
 }) {
+  const { classNames } = useBeytUi();
   const edge = useSheetEdge();
   const motion = usePanelMotion(edge === "left" ? "left" : "right");
   // Mounted while a sheet could open, and while one closes after the screen grew.
@@ -93,6 +95,7 @@ export function MenuSheet({
       visible={visible}
       onHide={onHide}
       {...motion}
+      className={cx("beyt-sheet-menu", classNames.sheetMenu, classNames.sidebar)}
       header={title && <span className="truncate text-base font-semibold" dir="auto">{title}</span>}
       pt={{ content: { className: "px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-0" } }}
     >
@@ -123,6 +126,7 @@ export const PopupMenu = forwardRef<PopupMenuHandle, PopupMenuProps>(function Po
   { model, title, className, onShow, onHide },
   ref,
 ) {
+  const { classNames } = useBeytUi();
   const menu = useRef<Menu>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const open = useRef(false);
@@ -148,7 +152,7 @@ export const PopupMenu = forwardRef<PopupMenuHandle, PopupMenuProps>(function Po
         popup
         popupAlignment={getLang() === "fa" ? "left" : "right"}
         transitionOptions={popupMotions.connected}
-        className={className}
+        className={cx("beyt-popup-menu", className, classNames.popupMenu)}
         onShow={onShow}
         onHide={onHide}
       />

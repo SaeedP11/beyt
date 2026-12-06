@@ -268,6 +268,16 @@ export interface BeytThemeTokens {
   radiusSm?: string;
   radiusMd?: string;
   radiusLg?: string;
+  chromeTopGradient?: string;
+  chromeBottomGradient?: string;
+  seekTrackColor?: string;
+  seekHoverColor?: string;
+  seekFillColor?: string;
+  seekThumbColor?: string;
+  seekTooltipBg?: string;
+  overlaySurface?: string;
+  overlayBlur?: string;
+  overlayBorder?: string;
 }
 
 const TOKEN_CSS_MAP: Record<keyof BeytThemeTokens, string> = {
@@ -298,6 +308,16 @@ const TOKEN_CSS_MAP: Record<keyof BeytThemeTokens, string> = {
   radiusSm: "--beyt-radius-sm",
   radiusMd: "--beyt-radius-md",
   radiusLg: "--beyt-radius-lg",
+  chromeTopGradient: "--beyt-chrome-top-bg",
+  chromeBottomGradient: "--beyt-chrome-bottom-bg",
+  seekTrackColor: "--beyt-seek-track",
+  seekHoverColor: "--beyt-seek-hover",
+  seekFillColor: "--beyt-seek-fill",
+  seekThumbColor: "--beyt-seek-thumb",
+  seekTooltipBg: "--beyt-seek-tooltip-bg",
+  overlaySurface: "--beyt-overlay-surface",
+  overlayBlur: "--beyt-overlay-blur",
+  overlayBorder: "--beyt-overlay-border",
 };
 
 /** Converts typed BeytThemeTokens into scoped CSS custom properties. */
@@ -317,6 +337,23 @@ export function tokensToCssVars(tokens?: BeytThemeTokens): Record<string, string
   if (tokens.accent && !tokens.primaryColor) {
     vars["--primary-color"] = tokens.accent;
   }
+  // Map to PrimeReact theme variables so portals (Dialog, Menu, Sidebar, etc.) match
+  if (tokens.ink950) vars["--surface-ground"] = tokens.ink950;
+  if (tokens.ink900) vars["--surface-section"] = tokens.ink900;
+  if (tokens.ink850) vars["--surface-card"] = tokens.ink850;
+  if (tokens.ink800) vars["--surface-overlay"] = tokens.ink800;
+  if (tokens.ink700) {
+    vars["--surface-border"] = tokens.ink700;
+    vars["--surface-hover"] = tokens.ink700;
+  }
+  if (tokens.zinc100) vars["--text-color"] = tokens.zinc100;
+  if (tokens.zinc400) vars["--text-color-secondary"] = tokens.zinc400;
+  if (tokens.fontSans) vars["--font-family"] = tokens.fontSans;
+  if (vars["--word-accent"]) {
+    vars["--highlight-bg"] = `rgb(${vars["--word-accent"]} / 0.16)`;
+    vars["--focus-ring"] = `0 0 0 2px rgb(${vars["--word-accent"]} / 0.45)`;
+  }
+  if (tokens.zinc50) vars["--highlight-text-color"] = tokens.zinc50;
   return vars;
 }
 

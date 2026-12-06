@@ -26,7 +26,8 @@ import {
   type BeytThemeTokens,
   type Theme,
 } from "./theme";
-export type { BeytThemeTokens };
+import { BeytUiProvider, type BeytClassNames } from "./uiConfig";
+export type { BeytClassNames, BeytThemeTokens };
 import { VERSION } from "./version";
 
 export interface BeytOptions {
@@ -60,6 +61,8 @@ export interface BeytOptions {
   cssVars?: Record<string, string>;
   /** Extra CSS class(es) applied to `.beyt-layer`. */
   className?: string;
+  /** Per-part class names for customizing specific player UI components. */
+  classNames?: BeytClassNames;
   /** Extra inline styles merged onto `.beyt-layer`. */
   style?: CSSProperties;
   /** Custom loading indicator shown while media content is fetching or buffering. */
@@ -132,8 +135,6 @@ export function Beyt(options: BeytOptions = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!ready) return null;
-
   const customColorVars: Record<string, string> = {};
   if (effectiveColor) {
     if (isThemeColor(effectiveColor)) {
@@ -157,6 +158,35 @@ export function Beyt(options: BeytOptions = {}) {
     ...options.style,
   };
 
+  // Sync CSS custom properties to :root and className to body so PrimeReact portals
+  // (Dialog, Menu, Sidebar, OverlayPanel, Tooltip) inherit the configured theme.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    const body = document.body;
+    const prevVars = new Map<string, string>();
+
+    for (const [key, value] of Object.entries(mergedStyle)) {
+      if (key.startsWith("--") && typeof value === "string") {
+        prevVars.set(key, root.style.getPropertyValue(key));
+        root.style.setProperty(key, value);
+      }
+    }
+
+    const classes = (options.className ?? "").split(/\s+/).filter(Boolean);
+    if (classes.length) body.classList.add(...classes);
+
+    return () => {
+      for (const [key, prev] of prevVars) {
+        if (prev) root.style.setProperty(key, prev);
+        else root.style.removeProperty(key);
+      }
+      if (classes.length) body.classList.remove(...classes);
+    };
+  }, [options.tokens, options.cssVars, options.className, effectiveTheme, effectiveColor]);
+
+  if (!ready) return null;
+
   return (
     <div
       className={`beyt-layer relative h-full w-full select-none overflow-hidden font-sans ${effectiveTheme ?? ""} ${options.className ?? ""}`.trim()}
@@ -167,16 +197,18 @@ export function Beyt(options: BeytOptions = {}) {
       <StrictMode>
         <PrimeReactProvider value={{ ripple: true }}>
           <CrashScreen>
-            <App
-              initialFile={options.initialFile}
-              onClose={options.onClose}
-              onProgress={options.onProgress}
-              theme={effectiveTheme}
-              color={effectiveColor}
-              locale={effectiveLocale}
-              features={options.features ?? options.playerFeatures}
-              loadingIndicator={options.loadingIndicator}
-            />
+            <BeytUiProvider classNames={options.classNames}>
+              <App
+                initialFile={options.initialFile}
+                onClose={options.onClose}
+                onProgress={options.onProgress}
+                theme={effectiveTheme}
+                color={effectiveColor}
+                locale={effectiveLocale}
+                features={options.features ?? options.playerFeatures}
+                loadingIndicator={options.loadingIndicator}
+              />
+            </BeytUiProvider>
           </CrashScreen>
         </PrimeReactProvider>
       </StrictMode>

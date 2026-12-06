@@ -4,6 +4,7 @@ import { usePlayer } from "../hooks";
 import { t } from "../i18n";
 import { fade } from "../motion";
 import type { LevelChange } from "../player";
+import { cx, useBeytUi } from "../uiConfig";
 
 /** How long the indicator stays up after the last change. */
 const SHOW_MS = 1200;
@@ -16,6 +17,7 @@ function icon({ kind, level, muted }: LevelChange): string {
 
 /** Volume or brightness, shown for a moment while it changes. */
 export function LevelIndicator() {
+  const { classNames } = useBeytUi();
   const { level: change } = usePlayer();
   const el = useRef<HTMLDivElement>(null);
 
@@ -44,13 +46,16 @@ export function LevelIndicator() {
       ref={el}
       role="status"
       aria-label={label}
-      className="dark pointer-events-none absolute inset-x-0 top-20 mx-auto flex w-fit items-center gap-3 rounded-full border border-ink-600 bg-ink-900/85 px-4 py-2 shadow-xl backdrop-blur"
+      className={cx(
+        "beyt-level-indicator dark pointer-events-none absolute inset-x-0 top-20 mx-auto flex w-fit items-center gap-3 rounded-full border border-ink-600 bg-ink-900/85 px-4 py-2 shadow-xl backdrop-blur",
+        classNames.levelIndicator,
+      )}
       style={{ opacity: 0 }}
     >
       <i className={`pi ${change ? icon(change) : ""} w-4 text-sm ${muted ? "text-zinc-500" : "text-zinc-100"}`} />
-      <div className="h-1.5 w-36 overflow-hidden rounded-full bg-ink-600">
+      <div className={cx("beyt-level-track h-1.5 w-36 overflow-hidden rounded-full bg-ink-600", classNames.levelTrack)}>
         <div
-          className={`h-full rounded-full ${muted ? "bg-zinc-500" : boosted ? "bg-amber-400" : "bg-accent"}`}
+          className={cx("beyt-level-fill h-full rounded-full", muted ? "bg-zinc-500" : boosted ? "bg-amber-400" : "bg-accent", classNames.levelFill)}
           style={{ width: `${Math.min(level, 100)}%` }}
         />
       </div>
