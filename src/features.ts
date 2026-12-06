@@ -99,3 +99,26 @@ export function isActionEnabled(features: PlayerFeatures | undefined, action: Ac
 export function isActionDisabled(features: PlayerFeatures | undefined, action: Action): boolean {
   return resolveActionState(features, action) === "disabled";
 }
+
+export type SettingsSectionId = "general" | "playback" | "subtitles" | "learning" | "anki" | "shortcuts" | "data";
+
+/** Whether a Settings section should be shown given the active feature flags and runtime environment. */
+export function isSettingsSectionVisible(
+  features: PlayerFeatures | undefined,
+  section: SettingsSectionId,
+  isTauriRuntime: boolean,
+): boolean {
+  switch (section) {
+    case "learning":
+      return isFeatureVisible(features, "learningSettings");
+    case "anki":
+      return isFeatureVisible(features, "ankiSettings");
+    case "shortcuts":
+      return isFeatureVisible(features, "shortcuts");
+    case "data":
+      // Data folder / local cache management only applies to native Tauri builds, never the browser.
+      return isTauriRuntime && isFeatureVisible(features, "dataSettings");
+    default:
+      return true;
+  }
+}

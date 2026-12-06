@@ -54,6 +54,7 @@ export function SeekBar({ time, duration, disabled = false, onScrub, onSeek }: P
   return (
     <div
       ref={ref}
+      dir="ltr"
       role="slider"
       aria-label="Seek"
       aria-valuemin={0}
@@ -83,12 +84,12 @@ export function SeekBar({ time, duration, disabled = false, onScrub, onSeek }: P
       >
         {hover !== null && !scrubbing && (
           <div
-            className={cx("beyt-seekbar-hover absolute inset-y-0 start-0 rounded-full", classNames.seekHover)}
+            className={cx("beyt-seekbar-hover absolute inset-y-0 left-0 rounded-full", classNames.seekHover)}
             style={{ width: `${hover * 100}%`, backgroundColor: "var(--beyt-seek-hover)" }}
           />
         )}
         <div
-          className={cx("beyt-seekbar-fill absolute inset-y-0 start-0 rounded-full", classNames.seekFill)}
+          className={cx("beyt-seekbar-fill absolute inset-y-0 left-0 rounded-full", classNames.seekFill)}
           style={{ width: `${played * 100}%`, backgroundColor: "var(--beyt-seek-fill)" }}
         />
         <div

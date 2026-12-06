@@ -89,6 +89,12 @@ export function PlayerChrome({
   useEffect(() => {
     if (!narrow) onMenuVisibleChange(false);
   }, [narrow, onMenuVisibleChange]);
+  const audio = audioItems((label, icon, command, disabled) => ({ label, icon: icon ?? "pi pi-fw", command, disabled }), features);
+  const showAudio = isFeatureVisible(features, "audioTracks") && (audio.tracks.length > 0 || audio.actions.length > 0);
+  const audioMenuItems: MenuItem[] = [
+    ...(audio.tracks.length ? [{ label: t("audioTrack"), items: audio.tracks }, ...(audio.actions.length ? [{ separator: true }] : [])] : []),
+    ...audio.actions,
+  ];
   const moreItems: MenuItem[] = [
     ...(isFeatureVisible(features, "fileInfo")
       ? [{ label: t("fileInfo"), icon: "pi pi-info-circle", disabled: isFeatureDisabled(features, "fileInfo"), command: onInfo }]
@@ -119,7 +125,7 @@ export function PlayerChrome({
           },
         ]
       : []),
-    ...(isFeatureVisible(features, "audioTracks")
+    ...(showAudio
       ? [
           {
             label: audioMenuLabel(),
@@ -189,11 +195,6 @@ export function PlayerChrome({
         command: () => player.setAspect(a),
       })),
     },
-  ];
-  const audio = audioItems((label, icon, command, disabled) => ({ label, icon: icon ?? "pi pi-fw", command, disabled }));
-  const audioMenuItems: MenuItem[] = [
-    ...(audio.tracks.length ? [{ label: t("audioTrack"), items: audio.tracks }, { separator: true }] : []),
-    ...audio.actions,
   ];
   const { classNames } = useBeytUi();
   const [dragging, setDragging] = useState<number | null>(null);
@@ -442,7 +443,7 @@ export function PlayerChrome({
                     className={Math.abs(p.speed - 1) >= 0.01 ? size : plain}
                   />
                 )}
-                {isFeatureVisible(features, "audioTracks") && (
+                {showAudio && (
                   <Button
                     icon="pi pi-headphones"
                     rounded

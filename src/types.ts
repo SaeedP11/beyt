@@ -345,6 +345,20 @@ export interface PlayerFeatures {
   subtitlesOverlay?: FeatureState;
   /** Word click popup for dictionary lookups and saving. Default: true */
   wordLookup?: FeatureState;
+  /** Offline dictionary installation/status UI and lookup support. Default: true */
+  dictionary?: FeatureState;
+  /** Add subtitle file button and remove added subtitle button in SubtitlePanel. Default: true */
+  addSubtitle?: FeatureState;
+  /** "Find the best match" subtitle matching button and dialog in SubtitlePanel. Default: true */
+  matchSubtitle?: FeatureState;
+  /** "Add audio file" and remove added audio actions in Audio menu. Default: true */
+  addAudio?: FeatureState;
+  /** Learning tab in Settings dialog/page. Default: true */
+  learningSettings?: FeatureState;
+  /** Anki tab in Settings dialog/page. Default: true */
+  ankiSettings?: FeatureState;
+  /** Data tab in Settings dialog/page (hidden automatically in browser). Default: true */
+  dataSettings?: FeatureState;
   /** Right-click app context menu. Default: true */
   contextMenu?: FeatureState;
   /** Mouse wheel and touch gesture controls (volume, brightness, seek). Default: true */

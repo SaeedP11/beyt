@@ -166,14 +166,16 @@ function helpRow(keymap: Keymap, run: (a: Action) => void, features?: PlayerFeat
 }
 
 /** The audio tracks, and adding or removing audio files. */
-function audioRow(disabled?: boolean): MenuItem {
-  const { tracks, actions } = audioItems((label, icon, command, itemDisabled) =>
-    row(label, icon, undefined, command, itemDisabled || disabled),
+function audioRow(features?: PlayerFeatures, disabled?: boolean): MenuItem | null {
+  const { tracks, actions } = audioItems(
+    (label, icon, command, itemDisabled) => row(label, icon, undefined, command, itemDisabled || disabled),
+    features,
   );
+  if (tracks.length === 0 && actions.length === 0) return null;
   return row(
     audioMenuLabel(),
     "pi pi-headphones",
-    [...tracks, ...(tracks.length ? [{ separator: true }] : []), ...actions],
+    [...tracks, ...(tracks.length && actions.length ? [{ separator: true }] : []), ...actions],
     undefined,
     disabled,
   );
@@ -346,7 +348,8 @@ function playerItems(
     );
   }
   if (isFeatureVisible(features, "audioTracks")) {
-    items.push(audioRow(isFeatureDisabled(features, "audioTracks")));
+    const audio = audioRow(features, isFeatureDisabled(features, "audioTracks"));
+    if (audio) items.push(audio);
   }
   if (isFeatureVisible(features, "aspectRatio")) {
     const aspectDisabled = isFeatureDisabled(features, "aspectRatio");

@@ -11,6 +11,7 @@ import { Tag } from "primereact/tag";
 import { useState } from "react";
 
 import { isAndroid } from "../api";
+import { isFeatureDisabled, isFeatureVisible } from "../features";
 import { usePlayer } from "../hooks";
 import { t } from "../i18n";
 import { popupMotions, usePanelMotion } from "../motion";
@@ -18,6 +19,7 @@ import type { TrackView } from "../overlay";
 import { trackLabel } from "../player";
 import type { Mode, Position, TrackStyle } from "../types";
 import { toast } from "../ui";
+import { useBeytUi } from "../uiConfig";
 import { MatchDialog } from "./MatchDialog";
 import { SubtitleBrowser } from "./SubtitleBrowser";
 
@@ -33,6 +35,11 @@ interface Props {
 export function SubtitlePanel({ visible, rtl, onHide }: Props) {
   const motion = usePanelMotion(rtl ? "left" : "right");
   const player = usePlayer();
+  const { features } = useBeytUi();
+  const showAdd = isFeatureVisible(features, "addSubtitle");
+  const disableAdd = isFeatureDisabled(features, "addSubtitle");
+  const showMatch = isFeatureVisible(features, "matchSubtitle");
+  const disableMatch = isFeatureDisabled(features, "matchSubtitle");
   const [matching, setMatching] = useState<string[]>([]);
   /** Android: which kind of pick the storage browser is open for. */
   const [browsing, setBrowsing] = useState<"add" | "match" | null>(null);
@@ -81,24 +88,32 @@ export function SubtitlePanel({ visible, rtl, onHide }: Props) {
             <TrackCard
               key={view.track.id}
               view={view}
+              canRemove={showAdd}
+              removeDisabled={disableAdd}
               onChange={(patch) => player.updateStyle(view, patch)}
               onRemove={() => player.removeSubtitle(view).catch((e) => toast(String(e), 5000))}
             />
           ))}
-          <Button
-            icon="pi pi-plus"
-            label={t("addSubtitle")}
-            outlined
-            className="mt-2 w-full"
-            onClick={() => void addFile()}
-          />
-          <Button
-            icon="pi pi-sort-amount-down"
-            label={t("findBestMatch")}
-            text
-            className="w-full"
-            onClick={() => void findMatch()}
-          />
+          {showAdd && (
+            <Button
+              icon="pi pi-plus"
+              label={t("addSubtitle")}
+              outlined
+              disabled={disableAdd}
+              className="mt-2 w-full"
+              onClick={() => void addFile()}
+            />
+          )}
+          {showMatch && (
+            <Button
+              icon="pi pi-sort-amount-down"
+              label={t("findBestMatch")}
+              text
+              disabled={disableMatch}
+              className="w-full"
+              onClick={() => void findMatch()}
+            />
+          )}
         </div>
       </Sidebar>
       <MatchDialog files={matching} onHide={() => setMatching([])} />
@@ -116,11 +131,13 @@ export function SubtitlePanel({ visible, rtl, onHide }: Props) {
 
 interface TrackCardProps {
   view: TrackView;
+  canRemove: boolean;
+  removeDisabled: boolean;
   onChange: (patch: Partial<TrackStyle>) => void;
   onRemove: () => void;
 }
 
-function TrackCard({ view, onChange, onRemove }: TrackCardProps) {
+function TrackCard({ view, canRemove, removeDisabled, onChange, onRemove }: TrackCardProps) {
   const { track, style } = view;
   const editable = style.enabled && view.isText;
 
@@ -151,12 +168,13 @@ function TrackCard({ view, onChange, onRemove }: TrackCardProps) {
             </div>
           </div>
         </label>
-        {track.added && (
+        {canRemove && track.added && (
           <Button
             icon="pi pi-trash"
             rounded
             text
             severity="danger"
+            disabled={removeDisabled}
             aria-label={t("removeSubtitle")}
             tooltip={t("removeSubtitle")}
             tooltipOptions={{ position: "bottom" }}

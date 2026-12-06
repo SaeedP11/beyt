@@ -11,8 +11,8 @@ import { SelectButton } from "primereact/selectbutton";
 import { Slider } from "primereact/slider";
 import { type ReactNode, createContext, useContext, useEffect, useState } from "react";
 
-import { type Brightness, api, isAndroid } from "../api";
-import { isActionDisabled, isActionVisible } from "../features";
+import { type Brightness, api, isAndroid, isTauri } from "../api";
+import { isActionDisabled, isActionVisible, isFeatureVisible, isSettingsSectionVisible } from "../features";
 import { player } from "../hooks";
 import { type StringKey, languageName, t } from "../i18n";
 import { ACTIONS, type Action, DEFAULT_KEYS, GROUPS, eventKey, keysFor } from "../keymap";
@@ -51,6 +51,12 @@ interface Props {
 
 export function SettingsDialog({ visible, section, onSection, onHide }: Props) {
   const motion = useDialogMotion();
+  const { features } = useBeytUi();
+  const visibleSections = SECTIONS.filter((s) => isSettingsSectionVisible(features, s.id, isTauri));
+  const activeSection = visibleSections.some((s) => s.id === section) ? section : (visibleSections[0]?.id ?? "general");
+  useEffect(() => {
+    if (visible && activeSection !== section) onSection(activeSection);
+  }, [visible, activeSection, section, onSection]);
   // A sheet is too narrow for the side menu, so the sections become a row of tabs.
   const sheet = motion.maskClassName ? motion.position : null;
   return (
@@ -81,16 +87,16 @@ export function SettingsDialog({ visible, section, onSection, onHide }: Props) {
               : "flex shrink-0 gap-1 overflow-x-auto border-b border-ink-700 p-2 md:block md:w-52 md:border-e md:border-b-0"
           }
         >
-          {SECTIONS.map((s) => (
+          {visibleSections.map((s) => (
             <button
               type="button"
               key={s.id}
               // Keep the open section's tab in view in the row of tabs.
-              ref={sheet && section === s.id ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined}
+              ref={sheet && activeSection === s.id ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined}
               onClick={() => onSection(s.id)}
               className={`flex shrink-0 items-center whitespace-nowrap px-3 py-2 text-start text-sm transition ${
                 sheet ? "gap-3 rounded-full" : "gap-2 rounded-lg md:mb-0.5 md:w-full md:gap-3"
-              } ${section === s.id ? "bg-accent/15 font-semibold text-accent" : "text-zinc-300 hover:bg-ink-800"}`}
+              } ${activeSection === s.id ? "bg-accent/15 font-semibold text-accent" : "text-zinc-300 hover:bg-ink-800"}`}
             >
               <i className={s.icon} />
               {t(s.label)}
@@ -98,8 +104,8 @@ export function SettingsDialog({ visible, section, onSection, onHide }: Props) {
           ))}
         </nav>
         <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto py-4 ${sheet ? "px-5" : "px-4 sm:px-6"}`}>
-          <h2 className="mb-2 text-lg font-semibold">{t(SECTIONS.find((s) => s.id === section)!.label)}</h2>
-          <SectionContent section={section} />
+          <h2 className="mb-2 text-lg font-semibold">{t(SECTIONS.find((s) => s.id === activeSection)!.label)}</h2>
+          <SectionContent section={activeSection} />
         </div>
       </div>
     </Dialog>
@@ -519,6 +525,7 @@ function Subtitles() {
 function Learning() {
   const s = useSettings();
   const buttons = useStepperButtons();
+  const { features } = useBeytUi();
   return (
     <>
       <Group>
@@ -550,11 +557,13 @@ function Learning() {
           <Switch name="saveScreenshots" />
         </Row>
       </Group>
-      <Group>
-        <Row label={t("dictionary")} hint={t("dictionarySettingsHint")} stack>
-          <DictionaryStatus />
-        </Row>
-      </Group>
+      {isFeatureVisible(features, "dictionary") && (
+        <Group>
+          <Row label={t("dictionary")} hint={t("dictionarySettingsHint")} stack>
+            <DictionaryStatus />
+          </Row>
+        </Group>
+      )}
     </>
   );
 }

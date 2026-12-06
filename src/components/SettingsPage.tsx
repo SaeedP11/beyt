@@ -6,9 +6,12 @@ import { appVersion } from "../platform";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { isTauri } from "../api";
+import { isSettingsSectionVisible } from "../features";
 import { useHardKeyboard } from "../hooks";
 import { t } from "../i18n";
 import { slideIn, slideOut } from "../motion";
+import { useBeytUi } from "../uiConfig";
 import { Compact, SECTIONS, type Section, SectionContent } from "./SettingsDialog";
 
 const EXIT_MS = 200;
@@ -36,6 +39,7 @@ export function SettingsPage({ visible, section, onSection, onHide }: Props) {
   /** Moved between the list and a section (not just opened), so the body slides. */
   const navigated = useRef(false);
   const keyboard = useHardKeyboard();
+  const { features } = useBeytUi();
 
   // Opens with a slide in from the end side, closes with one back out.
   useEffect(() => {
@@ -73,10 +77,12 @@ export function SettingsPage({ visible, section, onSection, onHide }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [visible]);
 
-  // Shortcuts need a keyboard; leave them if it's unplugged.
+  // Shortcuts need a keyboard; leave them if it's unplugged or hidden.
   useEffect(() => {
-    if (section === "shortcuts" && !keyboard) onSection(null);
-  }, [section, keyboard, onSection]);
+    if (section && ((section === "shortcuts" && !keyboard) || !isSettingsSectionVisible(features, section, isTauri))) {
+      onSection(null);
+    }
+  }, [section, keyboard, features, onSection]);
 
   if (!mounted) return null;
   const current = section && SECTIONS.find((s) => s.id === section);
@@ -131,13 +137,19 @@ function Body({ animate, forward, children }: { animate: boolean; forward: boole
 
 function SectionList({ keyboard, onPick }: { keyboard: boolean; onPick: (s: Section) => void }) {
   const [version, setVersion] = useState("");
+  const { features } = useBeytUi();
   useEffect(() => void appVersion().then(setVersion, () => {}), []);
 
   return (
     <>
-      {CARDS.map((ids) => (
+      {CARDS.map((ids) => {
+        const items = SECTIONS.filter(
+          (s) => ids.includes(s.id) && (s.id !== "shortcuts" || keyboard) && isSettingsSectionVisible(features, s.id, isTauri),
+        );
+        if (items.length === 0) return null;
+        return (
         <div key={ids[0]} className="mb-5 divide-y divide-ink-700/60 overflow-hidden rounded-2xl border border-ink-700/60 bg-ink-900">
-          {SECTIONS.filter((s) => ids.includes(s.id) && (s.id !== "shortcuts" || keyboard)).map((s) => (
+          {items.map((s) => (
             <button
               key={s.id}
               type="button"
@@ -155,7 +167,8 @@ function SectionList({ keyboard, onPick }: { keyboard: boolean; onPick: (s: Sect
             </button>
           ))}
         </div>
-      ))}
+        );
+      })}
       <div className="mt-8 flex flex-col items-center gap-1 text-center">
         <span className="font-sans text-2xl font-bold text-accent/80" lang="fa">
           بیت

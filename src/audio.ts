@@ -3,9 +3,11 @@
 import { pickAudio } from "./platform";
 import type { MenuItem } from "primereact/menuitem";
 
+import { isFeatureDisabled, isFeatureVisible } from "./features";
 import { player } from "./hooks";
 import { t } from "./i18n";
 import { audioLabel } from "./player";
+import type { PlayerFeatures } from "./types";
 import { toast } from "./ui";
 
 /** Audio files the add dialog offers (see audio.rs). */
@@ -23,7 +25,7 @@ export type AudioRow = (label: string, icon: string | null, command: () => void,
 
 /** The tracks (the playing one ticked), and the actions: adding a file and
  *  removing added ones. Each menu lays the two parts out its own way. */
-export function audioItems(row: AudioRow): { tracks: MenuItem[]; actions: MenuItem[] } {
+export function audioItems(row: AudioRow, features?: PlayerFeatures): { tracks: MenuItem[]; actions: MenuItem[] } {
   const tracks = player.audio.map((a) =>
     row(
       a.supported ? audioLabel(a) : `${audioLabel(a)} (${t("cantPlay")})`,
@@ -32,14 +34,23 @@ export function audioItems(row: AudioRow): { tracks: MenuItem[]; actions: MenuIt
       !a.supported,
     ),
   );
+  if (!isFeatureVisible(features, "addAudio")) {
+    return { tracks, actions: [] };
+  }
+  const addDisabled = isFeatureDisabled(features, "addAudio");
   const remove = player.audio
     .filter((a) => a.added)
     .map((a) =>
-      row(t("removeAudio", { name: a.detail }), "pi pi-trash", () => {
-        void player.removeAudio(a).catch((e) => toast(String(e), 5000));
-      }),
+      row(
+        t("removeAudio", { name: a.detail }),
+        "pi pi-trash",
+        () => {
+          void player.removeAudio(a).catch((e) => toast(String(e), 5000));
+        },
+        addDisabled,
+      ),
     );
-  return { tracks, actions: [row(t("addAudio"), "pi pi-plus", () => void addAudioFile()), ...remove] };
+  return { actions: [row(t("addAudio"), "pi pi-plus", () => void addAudioFile(), addDisabled), ...remove], tracks };
 }
 
 /** "Audio track: English · 5.1", for a menu row that opens the track menu. */
