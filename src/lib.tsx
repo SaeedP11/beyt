@@ -5,6 +5,7 @@ import "./index.css";
 import "./theme";
 
 import { PrimeReactProvider } from "primereact/api";
+import type { CSSProperties, ReactNode } from "react";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -20,9 +21,12 @@ import {
   defaultTheme,
   isThemeColor,
   setThemeAndColor,
+  tokensToCssVars,
   type BeytColor,
+  type BeytThemeTokens,
   type Theme,
 } from "./theme";
+export type { BeytThemeTokens };
 import { VERSION } from "./version";
 
 export interface BeytOptions {
@@ -50,6 +54,16 @@ export interface BeytOptions {
   features?: PlayerFeatures;
   /** Alias for features */
   playerFeatures?: PlayerFeatures;
+  /** Override any surface, text, accent, status, shadow, font, or radius token. */
+  tokens?: BeytThemeTokens;
+  /** Escape hatch for arbitrary CSS custom properties on `.beyt-layer`. */
+  cssVars?: Record<string, string>;
+  /** Extra CSS class(es) applied to `.beyt-layer`. */
+  className?: string;
+  /** Extra inline styles merged onto `.beyt-layer`. */
+  style?: CSSProperties;
+  /** Custom loading indicator shown while media content is fetching or buffering. */
+  loadingIndicator?: ReactNode;
 }
 
 /** Mounts the sources and connects the server. Safe to call more than once. */
@@ -136,12 +150,19 @@ export function Beyt(options: BeytOptions = {}) {
     }
   }
 
+  const mergedStyle: CSSProperties = {
+    ...customColorVars,
+    ...tokensToCssVars(options.tokens),
+    ...options.cssVars,
+    ...options.style,
+  };
+
   return (
     <div
-      className={`beyt-layer relative h-full w-full select-none overflow-hidden font-sans ${effectiveTheme ?? ""}`}
+      className={`beyt-layer relative h-full w-full select-none overflow-hidden font-sans ${effectiveTheme ?? ""} ${options.className ?? ""}`.trim()}
       data-theme={effectiveTheme}
       data-color={effectiveColor}
-      style={customColorVars as React.CSSProperties}
+      style={mergedStyle}
     >
       <StrictMode>
         <PrimeReactProvider value={{ ripple: true }}>
@@ -154,6 +175,7 @@ export function Beyt(options: BeytOptions = {}) {
               color={effectiveColor}
               locale={effectiveLocale}
               features={options.features ?? options.playerFeatures}
+              loadingIndicator={options.loadingIndicator}
             />
           </CrashScreen>
         </PrimeReactProvider>

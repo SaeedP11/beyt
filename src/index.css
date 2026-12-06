@@ -8,7 +8,7 @@
 @import "vazirmatn/Vazirmatn-Variable-font-face.css";
 
 @theme {
-  --font-sans: "Vazirmatn", "Inter", "Noto Sans", sans-serif;
+  --font-sans: var(--beyt-font-sans, "Vazirmatn", "Inter", "Noto Sans", sans-serif);
 }
 
 /* ---------- light and dark themes ----------

@@ -27,15 +27,46 @@ export const bus = new Bus();
 /** Brightness range of the picture, in percent (the desktop's mpv range). */
 export const VIDEO_BRIGHTNESS = { min: 50, max: 115 };
 
+export interface HlsQualityLevel {
+  index: number;
+  height: number;
+  width: number;
+  bitrate: number;
+  label: string;
+}
+
+export interface HlsQualityState {
+  levels: HlsQualityLevel[];
+  /** -1 means Auto (ABR). */
+  currentLevel: number;
+  /** Currently playing level index (-1 if unknown). */
+  activeLevel: number;
+}
+
+const EMPTY_QUALITY: HlsQualityState = { levels: [], currentLevel: -1, activeLevel: -1 };
+
+interface HlsInstance {
+  destroy: () => void;
+  loadSource: (url: string) => void;
+  attachMedia: (video: HTMLVideoElement) => void;
+  on: (event: string, listener: (event: string, data: Record<string, unknown>) => void) => void;
+  levels: Array<{ height?: number; width?: number; bitrate?: number; name?: string }>;
+  currentLevel: number;
+}
+
 class Engine {
   readonly video: HTMLVideoElement;
-  private hls: { destroy: () => void; loadSource: (url: string) => void; attachMedia: (video: HTMLVideoElement) => void } | null = null;
+  private hls: HlsInstance | null = null;
   private objectUrl: string | null = null;
   private releaseUrl: (() => void) | null = null;
   private brightness = 100;
   private aspect: Aspect = "auto";
   private volumeLevel = 100;
   private lastEmit = 0;
+  private loadingState = false;
+  private loadingListeners = new Set<(loading: boolean) => void>();
+  private qualityState: HlsQualityState = EMPTY_QUALITY;
+  private qualityListeners = new Set<() => void>();
 
   constructor() {
     const v = document.createElement("video");
@@ -47,10 +78,57 @@ class Engine {
     for (const e of ["play", "pause", "seeked", "ratechange", "durationchange", "loadedmetadata", "ended", "volumechange"]) {
       v.addEventListener(e, emit);
     }
+    const startLoading = () => this.setLoading(true);
+    const stopLoading = () => this.setLoading(false);
+    for (const e of ["loadstart", "waiting", "stalled", "seeking"]) {
+      v.addEventListener(e, startLoading);
+    }
+    for (const e of ["canplay", "playing", "seeked", "ended", "error"]) {
+      v.addEventListener(e, stopLoading);
+    }
     // The desktop core reports a few times a second; the overlay extrapolates between.
     v.addEventListener("timeupdate", () => {
       if (performance.now() - this.lastEmit > 250) this.emit();
     });
+  }
+
+  isLoading(): boolean {
+    return this.loadingState;
+  }
+
+  onLoading(fn: (loading: boolean) => void): () => void {
+    this.loadingListeners.add(fn);
+    return () => {
+      this.loadingListeners.delete(fn);
+    };
+  }
+
+  private setLoading(next: boolean): void {
+    if (this.loadingState === next) return;
+    this.loadingState = next;
+    for (const fn of this.loadingListeners) fn(next);
+  }
+
+  getQuality(): HlsQualityState {
+    return this.qualityState;
+  }
+
+  onQuality(fn: () => void): () => void {
+    this.qualityListeners.add(fn);
+    return () => {
+      this.qualityListeners.delete(fn);
+    };
+  }
+
+  setQuality(levelIndex: number): void {
+    if (!this.hls) return;
+    this.hls.currentLevel = levelIndex;
+    this.setQualityState({ ...this.qualityState, currentLevel: levelIndex });
+  }
+
+  private setQualityState(next: HlsQualityState): void {
+    this.qualityState = next;
+    for (const fn of this.qualityListeners) fn();
   }
 
   snapshot(): Playback {
@@ -71,7 +149,9 @@ class Engine {
 
   /** Loads a file and starts playing at `start` seconds. Resolves once the headers are read. */
   async load(media: { name: string; url: string; release: () => void }, start: number | null): Promise<void> {
+    this.setLoading(true);
     this.unload();
+    this.setLoading(true);
     this.objectUrl = media.url;
     this.releaseUrl = media.release;
     const v = this.video;
@@ -80,8 +160,30 @@ class Engine {
     const HlsClass = typeof window !== "undefined" ? (window as any).Hls : null;
 
     if (isM3u8 && HlsClass && typeof HlsClass.isSupported === "function" && HlsClass.isSupported()) {
-      const hls = new HlsClass({ enableWorker: true, lowLatencyMode: true });
+      const hls: HlsInstance = new HlsClass({ enableWorker: true, lowLatencyMode: true });
       this.hls = hls;
+      const manifestEvent = HlsClass.Events?.MANIFEST_PARSED ?? "hlsManifestParsed";
+      const levelSwitchedEvent = HlsClass.Events?.LEVEL_SWITCHED ?? "hlsLevelSwitched";
+      hls.on(manifestEvent, () => {
+        const levels: HlsQualityLevel[] = (hls.levels ?? []).map((lvl, index) => {
+          const height = lvl.height ?? 0;
+          const width = lvl.width ?? 0;
+          const bitrate = lvl.bitrate ?? 0;
+          const label = height > 0 ? `${height}p` : bitrate > 0 ? `${Math.round(bitrate / 1000)} kbps` : `Level ${index + 1}`;
+          return { index, height, width, bitrate, label };
+        });
+        this.setQualityState({
+          levels,
+          currentLevel: hls.currentLevel ?? -1,
+          activeLevel: hls.currentLevel ?? -1,
+        });
+      });
+      hls.on(levelSwitchedEvent, (_event, data) => {
+        const level = typeof data?.level === "number" ? data.level : -1;
+        if (this.qualityState.activeLevel !== level) {
+          this.setQualityState({ ...this.qualityState, activeLevel: level });
+        }
+      });
       hls.loadSource(media.url);
       hls.attachMedia(v);
     } else {
@@ -119,6 +221,8 @@ class Engine {
   }
 
   unload(): void {
+    this.setLoading(false);
+    this.setQualityState(EMPTY_QUALITY);
     if (this.hls) {
       try {
         this.hls.destroy();

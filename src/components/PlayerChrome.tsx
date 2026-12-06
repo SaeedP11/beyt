@@ -1,9 +1,10 @@
 import { Button } from "primereact/button";
 import type { MenuItem } from "primereact/menuitem";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { api, isAndroid } from "../api";
 import { audioItems, audioMenuLabel } from "../audio";
+import { engine } from "../backend/engine";
 import * as clock from "../clock";
 import { player, useHardKeyboard, useMediaQuery, usePlayback, usePlayer } from "../hooks";
 import { t } from "../i18n";
@@ -64,6 +65,23 @@ export function PlayerChrome({
   const aspectMenu = useRef<PopupMenuHandle>(null);
   const audioMenu = useRef<PopupMenuHandle>(null);
   const speedMenu = useRef<PopupMenuHandle>(null);
+  const qualityMenu = useRef<PopupMenuHandle>(null);
+  const quality = useSyncExternalStore(
+    (cb) => engine.onQuality(cb),
+    () => engine.getQuality(),
+    () => engine.getQuality(),
+  );
+  const showQuality = features?.quality !== false && quality.levels.length > 1;
+  const activeQualityLabel =
+    quality.activeLevel >= 0
+      ? quality.levels.find((l) => l.index === quality.activeLevel)?.label
+      : undefined;
+  const currentQualityLabel =
+    quality.currentLevel === -1
+      ? activeQualityLabel
+        ? `${t("qualityAuto")} (${activeQualityLabel})`
+        : t("qualityAuto")
+      : (quality.levels.find((l) => l.index === quality.currentLevel)?.label ?? t("qualityAuto"));
   // Widening the window unmounts the menu without an onHide.
   useEffect(() => {
     if (!narrow) onMenuVisibleChange(false);
@@ -72,6 +90,15 @@ export function PlayerChrome({
     ...(features?.fileInfo !== false ? [{ label: t("fileInfo"), icon: "pi pi-info-circle", command: onInfo }] : []),
     ...(keyboard && features?.shortcuts !== false ? [{ label: t("shortcutsTitle"), icon: "pi pi-question-circle", command: onHelp }] : []),
     ...(features?.settings !== false ? [{ label: t("settings"), icon: "pi pi-cog", command: onSettings }] : []),
+    ...(showQuality
+      ? [
+          {
+            label: `${t("quality")}: ${currentQualityLabel}`,
+            icon: "pi pi-sliders-h",
+            command: () => setTimeout(() => qualityMenu.current?.show({ currentTarget: moreButton.current } as never)),
+          },
+        ]
+      : []),
     ...(features?.speed !== false
       ? [
           {
@@ -103,6 +130,20 @@ export function PlayerChrome({
     ...(!isAndroid && features?.fullscreen !== false
       ? [{ label: t("fullscreen"), icon: "pi pi-window-maximize", command: () => void api.toggleFullscreen() }]
       : []),
+  ];
+  const qualityMenuItems: MenuItem[] = [
+    {
+      label: activeQualityLabel ? `${t("qualityAuto")} (${activeQualityLabel})` : t("qualityAuto"),
+      icon: quality.currentLevel === -1 ? "pi pi-check" : "pi pi-fw",
+      command: () => engine.setQuality(-1),
+    },
+    ...[...quality.levels]
+      .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate)
+      .map((lvl) => ({
+        label: lvl.label,
+        icon: quality.currentLevel === lvl.index ? "pi pi-check" : "pi pi-fw",
+        command: () => engine.setQuality(lvl.index),
+      })),
   ];
   const speedMenuItems: MenuItem[] = [
     ...SPEEDS.map((n) => ({
@@ -319,6 +360,19 @@ export function PlayerChrome({
                     className={plain}
                   />
                 )}
+                {showQuality && (
+                  <Button
+                    icon="pi pi-sliders-h"
+                    rounded
+                    text={quality.currentLevel === -1}
+                    aria-label={t("quality")}
+                    aria-haspopup="menu"
+                    tooltip={`${t("quality")}: ${currentQualityLabel}`}
+                    tooltipOptions={{ position: "top" }}
+                    onClick={(e) => qualityMenu.current?.toggle(e)}
+                    className={quality.currentLevel !== -1 ? size : plain}
+                  />
+                )}
                 {features?.speed !== false && (
                   <Button
                     icon="pi pi-gauge"
@@ -373,6 +427,12 @@ export function PlayerChrome({
                 )}
               </>
             )}
+            <PopupMenu
+              ref={qualityMenu}
+              model={qualityMenuItems}
+              onShow={() => onMenuVisibleChange(true)}
+              onHide={() => onMenuVisibleChange(false)}
+            />
             <PopupMenu
               ref={speedMenu}
               model={speedMenuItems}

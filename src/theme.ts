@@ -240,4 +240,84 @@ if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") 
   });
 }
 
+export interface BeytThemeTokens {
+  ink950?: string;
+  ink900?: string;
+  ink850?: string;
+  ink800?: string;
+  ink700?: string;
+  ink600?: string;
+  zinc50?: string;
+  zinc100?: string;
+  zinc200?: string;
+  zinc300?: string;
+  zinc400?: string;
+  zinc500?: string;
+  zinc600?: string;
+  accent?: string;
+  wordAccent?: string;
+  primaryColor?: string;
+  red300?: string;
+  red400?: string;
+  amber300?: string;
+  amber400?: string;
+  emerald300?: string;
+  green400?: string;
+  shadowColor?: string;
+  fontSans?: string;
+  radiusSm?: string;
+  radiusMd?: string;
+  radiusLg?: string;
+}
+
+const TOKEN_CSS_MAP: Record<keyof BeytThemeTokens, string> = {
+  ink950: "--ink-950",
+  ink900: "--ink-900",
+  ink850: "--ink-850",
+  ink800: "--ink-800",
+  ink700: "--ink-700",
+  ink600: "--ink-600",
+  zinc50: "--zinc-50",
+  zinc100: "--zinc-100",
+  zinc200: "--zinc-200",
+  zinc300: "--zinc-300",
+  zinc400: "--zinc-400",
+  zinc500: "--zinc-500",
+  zinc600: "--zinc-600",
+  accent: "--accent",
+  wordAccent: "--word-accent",
+  primaryColor: "--primary-color",
+  red300: "--red-300",
+  red400: "--red-400",
+  amber300: "--amber-300",
+  amber400: "--amber-400",
+  emerald300: "--emerald-300",
+  green400: "--green-400",
+  shadowColor: "--shadow-color",
+  fontSans: "--beyt-font-sans",
+  radiusSm: "--beyt-radius-sm",
+  radiusMd: "--beyt-radius-md",
+  radiusLg: "--beyt-radius-lg",
+};
+
+/** Converts typed BeytThemeTokens into scoped CSS custom properties. */
+export function tokensToCssVars(tokens?: BeytThemeTokens): Record<string, string> {
+  if (!tokens) return {};
+  const vars: Record<string, string> = {};
+  for (const [key, cssVar] of Object.entries(TOKEN_CSS_MAP) as [keyof BeytThemeTokens, string][]) {
+    const val = tokens[key];
+    if (val !== undefined) {
+      vars[cssVar] = val;
+    }
+  }
+  if (tokens.accent && !tokens.wordAccent) {
+    const triplet = colorToRgbTriplet(tokens.accent);
+    if (triplet) vars["--word-accent"] = triplet;
+  }
+  if (tokens.accent && !tokens.primaryColor) {
+    vars["--primary-color"] = tokens.accent;
+  }
+  return vars;
+}
+
 show();

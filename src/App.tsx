@@ -89,6 +89,7 @@ export function App({
   theme,
   locale,
   features,
+  loadingIndicator,
 }: {
   initialFile?: string;
   onClose?: () => void;
@@ -97,6 +98,7 @@ export function App({
   color?: BeytColor;
   locale?: Lang;
   features?: PlayerFeatures;
+  loadingIndicator?: React.ReactNode;
 } = {}) {
   const lang = useLang();
   const { keymap } = useSettings();
@@ -759,7 +761,7 @@ export function App({
       onWheel={screen === "player" && features?.gestures !== false ? onWheel : undefined}
       onDoubleClick={screen === "player" && features?.gestures !== false ? onDoubleClick : undefined}
     >
-      {!isTauri && <VideoSurface visible={screen === "player"} />}
+      {!isTauri && <VideoSurface visible={screen === "player"} loadingIndicator={loadingIndicator} />}
       {/* TrackView draws subtitle lines into these two stacks. */}
       {features?.subtitlesOverlay !== false && (
         <>

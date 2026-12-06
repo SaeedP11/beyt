@@ -294,6 +294,8 @@ export interface PlayerFeatures {
   subtitles?: boolean;
   /** Playback speed button and menu (1x, 2x, 4x, custom). Default: true */
   speed?: boolean;
+  /** Video quality selector button and menu for HLS streams. Default: true */
+  quality?: boolean;
   /** Audio track selector button and menu. Default: true */
   audioTracks?: boolean;
   /** Aspect ratio selector button and menu. Default: true */
