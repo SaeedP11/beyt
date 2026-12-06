@@ -60,6 +60,8 @@ export interface Playback {
   speed: number;
   duration: number;
   eof: boolean;
+  /** True while the player is stalled/buffering and playback time is not advancing. */
+  buffering?: boolean;
   /** Ready downloaded/buffered time ranges in seconds, when supported by the backend/media. */
   buffered?: BufferedRange[];
 }

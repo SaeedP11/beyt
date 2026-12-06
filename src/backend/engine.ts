@@ -77,7 +77,9 @@ class Engine {
     const emit = () => this.emit();
     for (const e of [
       "play",
+      "playing",
       "pause",
+      "canplay",
       "seeked",
       "ratechange",
       "durationchange",
@@ -95,14 +97,21 @@ class Engine {
     });
     const startLoading = () => this.setLoading(true);
     const stopLoading = () => this.setLoading(false);
-    for (const e of ["loadstart", "waiting", "stalled", "seeking"]) {
+    for (const e of ["loadstart", "waiting", "seeking"]) {
       v.addEventListener(e, startLoading);
     }
+    // Only mark as buffering on `stalled` if the element actually lacks future frames.
+    v.addEventListener("stalled", () => {
+      if (v.readyState < 3) this.setLoading(true);
+    });
     for (const e of ["canplay", "playing", "seeked", "ended", "error"]) {
       v.addEventListener(e, stopLoading);
     }
     // The desktop core reports a few times a second; the overlay extrapolates between.
     v.addEventListener("timeupdate", () => {
+      if (this.loadingState && !v.paused && !v.seeking && v.readyState >= 3) {
+        this.setLoading(false);
+      }
       if (performance.now() - this.lastEmit > 250) this.emit();
     });
   }
@@ -122,6 +131,7 @@ class Engine {
     if (this.loadingState === next) return;
     this.loadingState = next;
     for (const fn of this.loadingListeners) fn(next);
+    this.emit();
   }
 
   getQuality(): HlsQualityState {
@@ -162,12 +172,14 @@ class Engine {
   snapshot(): Playback {
     const v = this.video;
     const buffered = this.readBuffered();
+    const buffering = this.loadingState || v.seeking || (!v.paused && !v.ended && v.readyState < 3);
     return {
       time: v.currentTime || 0,
       paused: v.paused,
       speed: v.playbackRate,
       duration: Number.isFinite(v.duration) ? v.duration : 0,
       eof: v.ended,
+      buffering,
       ...(buffered.length > 0 ? { buffered } : {}),
     };
   }

@@ -18,7 +18,7 @@ export function jump(time: number): void {
 }
 
 export function now(): number {
-  if (last.paused) return last.time;
+  if (last.paused || last.buffering || last.eof) return last.time;
   return last.time + ((performance.now() - at) / 1000) * last.speed;
 }
 
