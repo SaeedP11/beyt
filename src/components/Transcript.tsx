@@ -80,12 +80,12 @@ export function Transcript({ visible, rtl, onHide }: Props) {
       onHide={onHide}
       modal={isSheet}
       {...motion}
-      className={isSheet ? "panel" : "panel w-[min(26rem,92vw)]"}
+      className={isSheet ? "panel" : "panel beyt-panel-transcript"}
       header={
-        <div>
-          <h2 className="text-lg font-semibold">{t("transcript")}</h2>
+        <div className="min-w-0">
+          <h2 className="truncate text-lg font-semibold">{t("transcript")}</h2>
           {primary && (
-            <p className="text-xs text-zinc-400" dir="auto">
+            <p className="truncate text-xs text-zinc-400" dir="auto">
               {trackLabel(primary.track)}
               {secondary ? ` + ${trackLabel(secondary.track)}` : ""}
             </p>
@@ -106,14 +106,14 @@ export function Transcript({ visible, rtl, onHide }: Props) {
               key={i}
               data-row={i}
               onClick={() => player.seekTo(row.cue.start + primary.style.offset)}
-              className={`grid grid-cols-[3.25rem_1fr] gap-x-3 rounded-lg px-3 py-2 text-start transition ${
+              className={`grid w-full min-w-0 grid-cols-[3.25rem_1fr] gap-x-3 rounded-lg px-3 py-2 text-start transition ${
                 i === current ? "bg-accent/15 ring-1 ring-accent/50" : "hover:bg-ink-800"
               }`}
             >
               <span className="pt-0.5 text-xs tabular-nums text-zinc-500" dir="ltr">
                 {fmtTime(row.cue.start)}
               </span>
-              <span className="flex flex-col gap-0.5">
+              <span className="flex min-w-0 flex-col gap-0.5 break-words">
                 <span dir="auto" className={i === current ? "text-zinc-50" : "text-zinc-200"}>
                   {row.cue.text}
                 </span>

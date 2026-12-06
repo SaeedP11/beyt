@@ -82,8 +82,8 @@ export function SubtitlePanel({ visible, rtl, onHide }: Props) {
         onHide={onHide}
         modal={isSheet}
         {...motion}
-        className={isSheet ? "panel" : "panel w-[min(24rem,92vw)]"}
-        header={<h2 className="text-lg font-semibold">{t("tracks")}</h2>}
+        className={isSheet ? "panel" : "panel beyt-panel-subtitles"}
+        header={<h2 className="min-w-0 truncate text-lg font-semibold">{t("tracks")}</h2>}
       >
         <div className="flex flex-col gap-3">
           {player.views.length === 0 && <p className="py-6 text-center text-zinc-400">{t("noTracks")}</p>}
@@ -188,7 +188,7 @@ function TrackCard({ view, canRemove, removeDisabled, onChange, onRemove }: Trac
       </div>
 
       {editable && (
-        <div className="mt-4 grid grid-cols-[6.5rem_1fr] items-center gap-x-3 gap-y-3 text-sm">
+        <div className="mt-4 grid grid-cols-[minmax(4.75rem,6rem)_1fr] items-center gap-x-3 gap-y-3 text-sm">
           <span className="text-zinc-400">{t("position")}</span>
           <PositionSelector value={style.position} onChange={(position) => onChange({ position })} />
 
@@ -198,11 +198,15 @@ function TrackCard({ view, canRemove, removeDisabled, onChange, onRemove }: Trac
             options={(["show", "blur", "hide"] as Mode[]).map((v) => ({ label: t(v), value: v }))}
             onChange={(e) => e.value && onChange({ mode: e.value as Mode })}
             allowEmpty={false}
-            pt={{ button: { className: "py-1.5 px-3 text-sm" } }}
+            className="min-w-0"
+            pt={{
+              root: { className: "flex w-full" },
+              button: { className: "flex-1 justify-center py-1.5 px-2 text-xs sm:text-sm" },
+            }}
           />
 
           <span className="text-zinc-400">{t("size")}</span>
-          <div className="flex items-center gap-3" dir="ltr">
+          <div className="flex min-w-0 items-center gap-3" dir="ltr">
             <Slider
               value={style.size}
               min={16}
@@ -210,11 +214,11 @@ function TrackCard({ view, canRemove, removeDisabled, onChange, onRemove }: Trac
               onChange={(e) => onChange({ size: e.value as number })}
               className="flex-1"
             />
-            <span className="w-7 text-end tabular-nums text-zinc-400">{style.size}</span>
+            <span className="w-7 shrink-0 text-end tabular-nums text-zinc-400">{style.size}</span>
           </div>
 
           <span className="text-zinc-400">{t("color")}</span>
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
             <ColorPicker
               transitionOptions={popupMotions.connected}
               value={style.color.replace("#", "")}
@@ -227,7 +231,7 @@ function TrackCard({ view, canRemove, removeDisabled, onChange, onRemove }: Trac
           </div>
 
           <span className="text-zinc-400">{t("offset")}</span>
-          <div dir="ltr">
+          <div className="min-w-0" dir="ltr">
             <InputNumber
               value={style.offset}
               onValueChange={(e) => onChange({ offset: Math.round((e.value ?? 0) * 10) / 10 })}
@@ -239,7 +243,8 @@ function TrackCard({ view, canRemove, removeDisabled, onChange, onRemove }: Trac
               suffix=" s"
               decrementButtonIcon="pi pi-minus"
               incrementButtonIcon="pi pi-plus"
-              inputClassName="w-20 text-center"
+              className="max-w-full"
+              inputClassName="w-16 sm:w-20 text-center"
             />
           </div>
         </div>

@@ -262,6 +262,22 @@ body.idle {
   background: color-mix(in srgb, var(--ink-900) 94%, transparent);
   backdrop-filter: blur(10px);
 }
+.p-sidebar .p-sidebar-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.p-sidebar-left .p-sidebar.beyt-panel-subtitles,
+.p-sidebar-right .p-sidebar.beyt-panel-subtitles {
+  width: clamp(20rem, 30vw, 25rem);
+  max-width: min(25rem, 92vw);
+}
+.p-sidebar-left .p-sidebar.beyt-panel-transcript,
+.p-sidebar-right .p-sidebar.beyt-panel-transcript {
+  width: clamp(21rem, 34vw, 28rem);
+  max-width: min(28rem, 92vw);
+}
 .p-progressbar.thin {
   height: 4px;
   background: var(--color-ink-700);
@@ -438,6 +454,7 @@ body.idle {
 .beyt-sheet.p-dialog-bottom .p-dialog,
 .beyt-sheet.p-sidebar-bottom .p-sidebar {
   width: 100%;
+  max-width: 100%;
   height: auto;
   max-height: 88dvh;
   border-radius: 1rem 1rem 0 0;
@@ -499,10 +516,6 @@ body.idle {
   touch-action: none;
 }
 .beyt-sheet .p-sidebar-content {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 /* Clear of a phone's home indicator. */
