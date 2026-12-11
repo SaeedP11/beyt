@@ -3,6 +3,15 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.35.5 (2026-12-11)
+
+### Fixed
+
+- When an app embedding the `Beyt` component removes it (a page change, the
+  browser's back button, its own close control), the video now stops and stops
+  downloading, and the watch position is saved. Before, only Beyt's own back
+  button did this, and the sound kept playing in the background.
+
 ## 0.31.0 (2026-11-22)
 
 ### Added

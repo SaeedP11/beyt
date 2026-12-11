@@ -13,6 +13,7 @@ import { App } from "./App";
 import { connectServer, type BeytServer } from "./backend/remote";
 import { mountSource, type FileSource } from "./backend/sources";
 import { CrashScreen } from "./components/CrashScreen";
+import { player } from "./hooks";
 import { type Lang, defaultLang, setLang } from "./i18n";
 import type { PlayerFeatures } from "./types";
 import {
@@ -75,6 +76,9 @@ function setup({ sources = [], server, onError }: BeytOptions): Promise<void> {
   return server ? connectServer(server, onError) : Promise.resolve();
 }
 
+/** Pending stop after the component unmounts; a remount (React StrictMode) cancels it. */
+let pendingStop: ReturnType<typeof setTimeout> | null = null;
+
 /** The player and library as a React component. Give it a parent with a size;
  *  it fills it. */
 export function Beyt(options: BeytOptions = {}) {
@@ -118,6 +122,22 @@ export function Beyt(options: BeytOptions = {}) {
       else document.documentElement.style.removeProperty("--primary-color");
     };
   }, [effectiveTheme, effectiveColor, effectiveLocale]);
+
+  // The video element lives for the whole page, so leaving the player any way other than
+  // its own back button (the host unmounting it) must still stop playback and downloads.
+  useEffect(() => {
+    if (pendingStop) clearTimeout(pendingStop);
+    pendingStop = null;
+    const hostTitle = document.title;
+    return () => {
+      pendingStop = setTimeout(() => {
+        pendingStop = null;
+        void player.close().finally(() => {
+          document.title = hostTitle;
+        });
+      }, 0);
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
