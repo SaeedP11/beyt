@@ -3,6 +3,13 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.36.1 (2026-12-14)
+
+### Changed
+
+- The subtitle color choices are laid out in a tidy grid of five per row
+  instead of wrapping unevenly.
+
 ## 0.36.0 (2026-12-14)
 
 ### Changed

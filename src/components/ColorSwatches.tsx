@@ -18,11 +18,11 @@ interface Props {
   onChange: (color: string) => void;
 }
 
-/** A row of preset colors to pick from, replacing a free-form color picker. */
+/** A grid of preset colors (five per row) to pick from, replacing a free-form color picker. */
 export function ColorSwatches({ value, onChange }: Props) {
   const current = value.toLowerCase();
   return (
-    <div role="radiogroup" aria-label={t("color")} className="flex min-w-0 flex-wrap items-center gap-2">
+    <div role="radiogroup" aria-label={t("color")} className="grid w-fit min-w-0 grid-cols-5 gap-2">
       {PRESETS.map((preset) => {
         const selected = preset.value === current;
         return (
