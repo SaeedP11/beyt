@@ -1,6 +1,5 @@
 import { Button } from "primereact/button";
 import { Checkbox } from "primereact/checkbox";
-import { ColorPicker } from "primereact/colorpicker";
 import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
 import { InputNumber } from "primereact/inputnumber";
@@ -20,6 +19,7 @@ import { MAX_MARGIN, type Settings, type SubtitleDefault, resetSettings, updateS
 import { popupMotions, useDialogMotion } from "../motion";
 import { toast } from "../ui";
 import { useBeytUi } from "../uiConfig";
+import { ColorSwatches } from "./ColorSwatches";
 import { DictionaryStatus } from "./DictionaryInstall";
 import { confirm as ask } from "./Confirm";
 import { KeyCaps } from "./KeyCaps";
@@ -466,7 +466,7 @@ function StyleCard({ title, value, onChange }: { title: string; value: SubtitleD
         </div>
         <span className="text-zinc-400">{t("color")}</span>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <ColorPicker value={value.color.replace("#", "")} onChange={(e) => typeof e.value === "string" && set({ color: `#${e.value}` })} transitionOptions={popupMotions.connected} />
+          <ColorSwatches value={value.color} onChange={(color) => set({ color })} />
           <label className="flex cursor-pointer items-center gap-2 text-xs">
             <Checkbox checked={value.boxed} onChange={(e) => set({ boxed: !!e.checked })} />
             {t("boxed")}

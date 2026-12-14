@@ -1,7 +1,6 @@
 import { pickSubtitles } from "../platform";
 import { Button } from "primereact/button";
 import { Checkbox } from "primereact/checkbox";
-import { ColorPicker } from "primereact/colorpicker";
 import { InputNumber } from "primereact/inputnumber";
 import { InputSwitch } from "primereact/inputswitch";
 import { SelectButton } from "primereact/selectbutton";
@@ -14,13 +13,14 @@ import { isAndroid } from "../api";
 import { isFeatureDisabled, isFeatureVisible } from "../features";
 import { usePlayer } from "../hooks";
 import { t } from "../i18n";
-import { popupMotions, usePanelMotion } from "../motion";
+import { usePanelMotion } from "../motion";
 import { useSheetEdge } from "../sheet";
 import type { TrackView } from "../overlay";
 import { trackLabel } from "../player";
 import type { Mode, TrackStyle } from "../types";
 import { toast } from "../ui";
 import { useBeytUi } from "../uiConfig";
+import { ColorSwatches } from "./ColorSwatches";
 import { MatchDialog } from "./MatchDialog";
 import { PositionSelector } from "./PositionSelector";
 import { SubtitleBrowser } from "./SubtitleBrowser";
@@ -219,11 +219,7 @@ function TrackCard({ view, canRemove, removeDisabled, onChange, onRemove }: Trac
 
           <span className="text-zinc-400">{t("color")}</span>
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-            <ColorPicker
-              transitionOptions={popupMotions.connected}
-              value={style.color.replace("#", "")}
-              onChange={(e) => typeof e.value === "string" && onChange({ color: `#${e.value}` })}
-            />
+            <ColorSwatches value={style.color} onChange={(color) => onChange({ color })} />
             <label className="flex cursor-pointer items-center gap-2">
               <Checkbox checked={style.boxed} onChange={(e) => onChange({ boxed: !!e.checked })} />
               <span>{t("boxed")}</span>

@@ -3,6 +3,15 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.36.0 (2026-12-14)
+
+### Changed
+
+- Subtitle colors are now picked from a row of ready-made colors (white, gray,
+  cream, yellow, ice blue, cyan, green, orange and pink) instead of a color
+  picker, in both the subtitle panel and the settings. Colors set with the old
+  picker are kept until you choose a new one.
+
 ## 0.35.5 (2026-12-11)
 
 ### Fixed
