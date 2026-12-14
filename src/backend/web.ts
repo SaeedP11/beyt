@@ -206,7 +206,10 @@ const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 export const webApi = {
   initialFile: async (): Promise<string | null> => null,
 
-  async openMedia(path: string, options: { preferredLanguages: string[]; resume: boolean }): Promise<Media> {
+  async openMedia(
+    path: string,
+    options: { preferredLanguages: string[]; resume: boolean; startAt?: number },
+  ): Promise<Media> {
     const media = await getPlayable(path);
     if (!isVideoName(media.name)) {
       media.release();
@@ -215,13 +218,16 @@ export const webApi = {
     savePosition();
 
     const w = store.watchState(path);
+    // A position the host app asks for beats the one saved here, and applies even with resume turned off
+    const hostStart = options.startAt && options.startAt > RESUME_MARGIN_START ? options.startAt : null;
     const resumedAt =
-      options.resume &&
+      hostStart ??
+      (options.resume &&
       w &&
       w.position > RESUME_MARGIN_START &&
       (w.duration <= 0 || w.position < w.duration - RESUME_MARGIN_END)
         ? w.position
-        : null;
+        : null);
 
     const folder = parentOf(path) ?? path;
     const stem = stemOf(media.name);

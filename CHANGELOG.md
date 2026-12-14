@@ -3,6 +3,15 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.37.0 (2026-12-14)
+
+### Added
+
+- The `Beyt` component takes an `initialPosition` option (seconds). An app that
+  keeps its own watch history can start `initialFile` where the viewer left
+  off. It wins over the position Beyt saved itself, and works even when
+  "Resume where you left off" is off.
+
 ## 0.36.1 (2026-12-14)
 
 ### Changed

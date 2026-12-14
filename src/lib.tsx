@@ -40,6 +40,8 @@ export interface BeytOptions {
   onError?: (error: Error) => void;
   /** Virtual path or file path to play immediately when opened */
   initialFile?: string;
+  /** Seconds to start `initialFile` at, e.g. the position your own watch history saved. Beats the position Beyt saved itself. */
+  initialPosition?: number;
   /** Callback when the user closes or exits the player */
   onClose?: () => void;
   /** Heartbeat progress callback (seconds, duration) */
@@ -220,6 +222,7 @@ export function Beyt(options: BeytOptions = {}) {
             <BeytUiProvider classNames={options.classNames} features={options.features ?? options.playerFeatures}>
               <App
                 initialFile={options.initialFile}
+                initialPosition={options.initialPosition}
                 onClose={options.onClose}
                 onProgress={options.onProgress}
                 theme={effectiveTheme}

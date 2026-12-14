@@ -85,6 +85,7 @@ const SettingsPage = lazy(() => import("./components/SettingsPage").then((m) => 
 
 export function App({
   initialFile,
+  initialPosition,
   onClose,
   onProgress,
   theme,
@@ -93,6 +94,7 @@ export function App({
   loadingIndicator,
 }: {
   initialFile?: string;
+  initialPosition?: number;
   onClose?: () => void;
   onProgress?: (pos: number, dur: number) => void;
   theme?: Theme;
@@ -197,9 +199,9 @@ export function App({
 
   // ---------- opening and closing ----------
 
-  const play = useCallback(async (path: string) => {
+  const play = useCallback(async (path: string, startAt?: number) => {
     try {
-      const media = await player.open(path);
+      const media = await player.open(path, startAt);
       setScreen("player");
       setLastFolder((prev) => {
         if (prev !== media.folder) void api.setAppSetting("lastFolder", media.folder);
@@ -284,7 +286,7 @@ export function App({
         const initial = initialFile || (await api.initialFile());
         if (initial) {
           openedViaOpenWith.current = true;
-          await play(initial);
+          await play(initial, initialFile ? initialPosition : undefined);
         } else {
           setScreen("library");
         }

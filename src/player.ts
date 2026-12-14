@@ -182,12 +182,13 @@ export class Player {
     for (const fn of this.listeners) fn();
   }
 
-  async open(path: string): Promise<Media> {
+  async open(path: string, startAt?: number): Promise<Media> {
     this.cancelCountdown();
     const settings = getSettings();
     const media = await api.openMedia(path, {
       preferredLanguages: settings.preferredLanguages,
       resume: settings.resumePlayback,
+      startAt,
     });
     this.autoPause = settings.autoPauseDefault;
     this.clearViews();

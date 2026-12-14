@@ -25,8 +25,9 @@ import type { AnkiConfig, Brightness } from "./shared";
 
 export const tauriApi = {
   initialFile: () => invoke<string | null>("initial_file"),
-  openMedia: (path: string, options: { preferredLanguages: string[]; resume: boolean }) =>
-    invoke<Media>("open_media", { path, options }),
+  // `startAt` is for embedding hosts (the web build); the desktop app keeps its own watch history
+  openMedia: (path: string, options: { preferredLanguages: string[]; resume: boolean; startAt?: number }) =>
+    invoke<Media>("open_media", { path, options: { preferredLanguages: options.preferredLanguages, resume: options.resume } }),
   addSubtitle: (path: string) => invoke<Track>("add_subtitle", { path }),
   /** Returns every remaining track's key, as removing one can renumber others. */
   removeSubtitle: (id: number) => invoke<{ id: number; key: string }[]>("remove_subtitle", { id }),
