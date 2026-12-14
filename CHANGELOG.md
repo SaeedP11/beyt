@@ -3,6 +3,14 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.37.1 (2026-12-14)
+
+### Fixed
+
+- When Beyt is embedded in an app, the subtitles now move up out of the way of
+  the control bar while it shows. Before, they stayed put and ran over the seek
+  bar and the buttons.
+
 ## 0.37.0 (2026-12-14)
 
 ### Added

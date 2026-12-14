@@ -319,7 +319,10 @@ export function App({
 
   const showControls = screen === "player" && (controls || panelOpen || transcriptOpen || menuOpen);
   useEffect(() => {
-    document.documentElement.style.setProperty("--controls-offset", showControls ? "84px" : "0px");
+    // The embedded component redeclares the variable on its own layer, so set it there too
+    const offset = showControls ? "84px" : "0px";
+    document.documentElement.style.setProperty("--controls-offset", offset);
+    document.querySelectorAll<HTMLElement>(".beyt-layer").forEach((el) => el.style.setProperty("--controls-offset", offset));
     document.body.classList.toggle("idle", screen === "player" && !showControls);
   }, [showControls, screen]);
 
