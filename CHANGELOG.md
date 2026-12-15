@@ -3,6 +3,14 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.37.2 (2026-12-15)
+
+### Fixed
+
+- On touch screens, tapping a player button no longer leaves a tooltip with a
+  keyboard shortcut showing over the video. Tooltips now only appear where a
+  mouse can hover.
+
 ## 0.37.1 (2026-12-14)
 
 ### Fixed
