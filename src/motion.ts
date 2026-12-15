@@ -365,12 +365,13 @@ export function useDialogMotion() {
 
 /** Spread into a `<Sidebar>` to give it Beyt's open and close animation. It
     sits on `side`; on small screens it becomes a sheet, from the bottom when
-    the window is taller than wide (see sheet.ts). */
+    the window is taller than wide and from the end edge when it is wider, so
+    every sheet comes from the same edge (see sheet.ts). */
 export function usePanelMotion(side: "left" | "right") {
   const edge = useSheetEdge();
   return {
     transitionOptions: panelMotion,
-    position: edge === "bottom" ? ("bottom" as const) : side,
+    position: edge ?? side,
     maskClassName: edge ? "beyt-sheet" : undefined,
   };
 }

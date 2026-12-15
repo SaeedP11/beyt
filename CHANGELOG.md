@@ -3,6 +3,14 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.37.3 (2026-12-15)
+
+### Fixed
+
+- On a phone held sideways, the transcript now slides in from the same edge as
+  the settings and the other sheets. Before, it came from the opposite side and
+  covered the back and play buttons.
+
 ## 0.37.2 (2026-12-15)
 
 ### Fixed
