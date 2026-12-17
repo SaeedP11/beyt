@@ -69,7 +69,7 @@
 
         beyt = pkgs.rustPlatform.buildRustPackage (finalAttrs: {
           pname = "beyt";
-          version = "0.31.0";
+          version = "0.38.0";
           # Flakes only see files tracked by git, so samples/, data/ and
           # build output stay out of the build.
           src = ./.;
@@ -82,7 +82,7 @@
             inherit (finalAttrs) pname version src;
             inherit pnpm;
             fetcherVersion = 4;
-            hash = "sha256-93puEZ+yIf2K0CZFfVtrusl2GWmzUV6lNzJ61p+UnJk=";
+            hash = "sha256-dkfXV4ryks7PSmtmNKz4xKSk4r30Dv/pOXzC6KB1JXY=";
           };
 
           nativeBuildInputs = with pkgs; [

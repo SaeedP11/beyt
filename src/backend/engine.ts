@@ -67,6 +67,10 @@ class Engine {
   private loadingListeners = new Set<(loading: boolean) => void>();
   private qualityState: HlsQualityState = EMPTY_QUALITY;
   private qualityListeners = new Set<() => void>();
+  /** A LiveKit room is playing (see live.ts). The room supplies the tracks;
+   *  the time is how long the viewer has watched, since a live stream has no
+   *  timeline of its own and may have no picture to count frames by. */
+  private live: { audio: Set<HTMLMediaElement>; started: number; pausedAt: number | null } | null = null;
 
   constructor() {
     const v = document.createElement("video");
@@ -95,21 +99,29 @@ class Engine {
     v.addEventListener("progress", () => {
       if (performance.now() - this.lastEmit > 250) this.emit();
     });
-    const startLoading = () => this.setLoading(true);
-    const stopLoading = () => this.setLoading(false);
+    // In a live room the connection decides what counts as loading, not the element.
+    const startLoading = () => !this.live && this.setLoading(true);
+    const stopLoading = () => !this.live && this.setLoading(false);
     for (const e of ["loadstart", "waiting", "seeking"]) {
       v.addEventListener(e, startLoading);
     }
     // Only mark as buffering on `stalled` if the element actually lacks future frames.
     v.addEventListener("stalled", () => {
-      if (v.readyState < 3) this.setLoading(true);
+      if (v.readyState < 3) startLoading();
     });
     for (const e of ["canplay", "playing", "seeked", "ended", "error"]) {
       v.addEventListener(e, stopLoading);
     }
+    // A live room's sound plays from its own elements, which follow the video's volume.
+    v.addEventListener("volumechange", () => {
+      for (const el of this.live?.audio ?? []) {
+        el.volume = v.volume;
+        el.muted = v.muted;
+      }
+    });
     // The desktop core reports a few times a second; the overlay extrapolates between.
     v.addEventListener("timeupdate", () => {
-      if (this.loadingState && !v.paused && !v.seeking && v.readyState >= 3) {
+      if (!this.live && this.loadingState && !v.paused && !v.seeking && v.readyState >= 3) {
         this.setLoading(false);
       }
       if (performance.now() - this.lastEmit > 250) this.emit();
@@ -127,7 +139,8 @@ class Engine {
     };
   }
 
-  private setLoading(next: boolean): void {
+  /** Shows or hides the spinner. Live rooms set it while they connect. */
+  setLoading(next: boolean): void {
     if (this.loadingState === next) return;
     this.loadingState = next;
     for (const fn of this.loadingListeners) fn(next);
@@ -171,6 +184,9 @@ class Engine {
 
   snapshot(): Playback {
     const v = this.video;
+    if (this.live) {
+      return { time: this.liveTime(), paused: this.live.pausedAt !== null, speed: 1, duration: 0, eof: false, buffering: this.loadingState, live: true };
+    }
     const buffered = this.readBuffered();
     const buffering = this.loadingState || v.seeking || (!v.paused && !v.ended && v.readyState < 3);
     return {
@@ -262,9 +278,77 @@ class Engine {
     this.emit();
   }
 
+  // ---------- live rooms ----------
+
+  /** Starts playing a live room; its tracks come in through `setLiveVideo` and `addLiveAudio`. */
+  startLive(): void {
+    this.unload();
+    this.live = { audio: new Set(), started: performance.now(), pausedAt: null };
+    this.objectUrl = "live";
+    this.applyAspect();
+    this.emit();
+  }
+
+  get isLive(): boolean {
+    return this.live !== null;
+  }
+
+  /** Seconds watched since joining, not counting pauses. Live subtitles are timed by it. */
+  liveTime(): number {
+    if (!this.live) return 0;
+    return this.live.pausedAt ?? (performance.now() - this.live.started) / 1000;
+  }
+
+  /** Shows a participant's camera or screen, or nothing. */
+  setLiveVideo(track: MediaStreamTrack | null): void {
+    if (!this.live) return;
+    const v = this.video;
+    const shown = (v.srcObject as MediaStream | null)?.getVideoTracks()[0] ?? null;
+    if (shown === track) return;
+    v.srcObject = track ? new MediaStream([track]) : null;
+    if (track && this.live.pausedAt === null) void v.play().catch(() => this.emit());
+  }
+
+  /** Plays a participant's audio element at the video's volume. */
+  addLiveAudio(el: HTMLMediaElement): void {
+    if (!this.live) return;
+    el.volume = this.video.volume;
+    el.muted = this.video.muted;
+    this.live.audio.add(el);
+    if (this.live.pausedAt !== null) el.pause();
+  }
+
+  removeLiveAudio(el: HTMLMediaElement): void {
+    el.pause();
+    this.live?.audio.delete(el);
+  }
+
+  /** Pausing a live room freezes the picture and the sound; playing again
+   *  jumps back to what is happening now. */
+  private setLivePause(paused: boolean): void {
+    const live = this.live!;
+    if (paused === (live.pausedAt !== null)) return;
+    if (paused) {
+      live.pausedAt = this.liveTime();
+      this.video.pause();
+      for (const el of live.audio) el.pause();
+    } else {
+      live.started = performance.now() - live.pausedAt! * 1000;
+      live.pausedAt = null;
+      if (this.video.srcObject) void this.video.play().catch(() => {});
+      for (const el of live.audio) void el.play().catch(() => {});
+    }
+    this.emit();
+  }
+
   unload(): void {
     this.setLoading(false);
     this.setQualityState(EMPTY_QUALITY);
+    if (this.live) {
+      for (const el of this.live.audio) el.pause();
+      this.live = null;
+      this.video.srcObject = null;
+    }
     if (this.hls) {
       try {
         this.hls.destroy();
@@ -289,11 +373,16 @@ class Engine {
     return this.objectUrl !== null;
   }
 
+  get paused(): boolean {
+    return this.live ? this.live.pausedAt !== null : this.video.paused;
+  }
   setPause(paused: boolean): void {
-    if (paused) this.video.pause();
+    if (this.live) this.setLivePause(paused);
+    else if (paused) this.video.pause();
     else void this.video.play();
   }
   seek(time: number): void {
+    if (this.live) return;
     this.video.currentTime = Math.max(0, time);
   }
 
@@ -307,6 +396,7 @@ class Engine {
     return this.volumeLevel;
   }
   setSpeed(speed: number): number {
+    if (this.live) return 1;
     this.video.playbackRate = Math.min(4, Math.max(0.25, speed));
     return this.video.playbackRate;
   }

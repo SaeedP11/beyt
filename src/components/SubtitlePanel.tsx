@@ -39,9 +39,11 @@ export function SubtitlePanel({ visible, rtl, onHide }: Props) {
   const motion = usePanelMotion(rtl ? "left" : "right");
   const player = usePlayer();
   const { features } = useBeytUi();
-  const showAdd = isFeatureVisible(features, "addSubtitle");
+  // A live room's subtitles come from the room, not from files.
+  const live = !!player.media?.live;
+  const showAdd = isFeatureVisible(features, "addSubtitle") && !live;
   const disableAdd = isFeatureDisabled(features, "addSubtitle");
-  const showMatch = isFeatureVisible(features, "matchSubtitle");
+  const showMatch = isFeatureVisible(features, "matchSubtitle") && !live;
   const disableMatch = isFeatureDisabled(features, "matchSubtitle");
   const [matching, setMatching] = useState<string[]>([]);
   /** Android: which kind of pick the storage browser is open for. */
@@ -86,7 +88,7 @@ export function SubtitlePanel({ visible, rtl, onHide }: Props) {
         header={<h2 className="min-w-0 truncate text-lg font-semibold">{t("tracks")}</h2>}
       >
         <div className="flex flex-col gap-3">
-          {player.views.length === 0 && <p className="py-6 text-center text-zinc-400">{t("noTracks")}</p>}
+          {player.views.length === 0 && <p className="py-6 text-center text-zinc-400">{live ? t("liveSubsEmpty") : t("noTracks")}</p>}
           {player.views.map((view) => (
             <TrackCard
               key={view.track.id}
@@ -164,6 +166,7 @@ function TrackCard({ view, canRemove, removeDisabled, onChange, onRemove }: Trac
             </div>
             <div className="mt-1 flex flex-wrap gap-1">
               {track.source.kind === "embedded" && <Tag value={t("embedded")} severity="secondary" />}
+              {track.source.kind === "live" && <Tag value={t("liveTag")} severity="danger" icon="pi pi-circle-fill text-[0.5rem]" />}
               {track.source.kind === "embedded" && track.source.forced && <Tag value={t("forced")} severity="warning" />}
               {track.status === "loading" && <Tag value={t("loading")} severity="info" icon="pi pi-spin pi-spinner" />}
               {track.status === "image" && <Tag value={t("imageTrack")} severity="secondary" />}

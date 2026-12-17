@@ -15,9 +15,11 @@ import type {
   Playback,
   SeriesSettings,
   Track,
+  TrackUpdate,
   VocabItem,
 } from "../types";
 import { bus, engine, VIDEO_BRIGHTNESS } from "./engine";
+import { isLivePath, LIVE_FOLDER, leaveLive, liveServer, openLive } from "./live";
 import type { AnkiConfig, Brightness } from "./shared";
 import { store } from "./store";
 import {
@@ -168,6 +170,29 @@ async function thumbnail(path: string, at: number | null): Promise<string> {
   }
 }
 
+// ---------- live rooms ----------
+
+/** What the file info dialog shows for a live room. */
+function liveInfo(path: string): FileInfo {
+  const v = engine.video;
+  return {
+    name: document.title.replace(/ · Beyt$/, ""),
+    folder: liveServer(path) ?? "",
+    size: 0,
+    container: "LiveKit",
+    duration: null,
+    bitrate: null,
+    titleTag: null,
+    release: { title: null, year: null, season: null, episode: null, resolution: null, source: null, group: null },
+    hash: null,
+    video: v.videoWidth
+      ? [{ codec: "WebRTC", profile: null, width: v.videoWidth, height: v.videoHeight, fps: null, bitDepth: null, hdr: false }]
+      : [],
+    audio: [],
+    subtitles: [],
+  };
+}
+
 // ---------- vocabulary ----------
 
 function csvCell(value: unknown): string {
@@ -210,6 +235,14 @@ export const webApi = {
     path: string,
     options: { preferredLanguages: string[]; resume: boolean; startAt?: number },
   ): Promise<Media> {
+    if (isLivePath(path)) {
+      savePosition();
+      current = null;
+      const live = await openLive(path, store.seriesSettings(LIVE_FOLDER) as SeriesSettings | null);
+      current = { path, tracks: live.tracks };
+      return live;
+    }
+    await leaveLive();
     const media = await getPlayable(path);
     if (!isVideoName(media.name)) {
       media.release();
@@ -264,6 +297,7 @@ export const webApi = {
 
   async addSubtitle(path: string): Promise<Track> {
     if (!current) throw new Error("no video is open");
+    if (isLivePath(current.path)) throw new Error("A live room's subtitles come from the room.");
     if (current.tracks.some((t) => t.source.kind === "file" && t.source.path === path)) {
       throw new Error("This subtitle file is already loaded.");
     }
@@ -290,6 +324,7 @@ export const webApi = {
   },
 
   async fileInfo(path: string): Promise<FileInfo> {
+    if (isLivePath(path)) return liveInfo(path);
     const media = await getPlayable(path);
     media.release();
     const playing = current?.path === path;
@@ -317,6 +352,7 @@ export const webApi = {
   async stop(): Promise<void> {
     savePosition();
     current = null;
+    await leaveLive();
     engine.unload();
   },
 
@@ -391,6 +427,7 @@ export const webApi = {
   },
   showInFolder: (_path: string): Promise<void> => unsupported("Showing a file in its folder"),
   async nextVideo(path: string): Promise<string | null> {
+    if (isLivePath(path)) return null;
     const name = baseName(path);
     const siblings = await listDir(parentOf(path) ?? path, isVideoName);
     return siblings.find((e) => !e.isDir && naturalCompare(e.name, name) > 0)?.path ?? null;
@@ -404,7 +441,7 @@ export const webApi = {
   },
 
   async togglePause(): Promise<void> {
-    engine.setPause(!engine.video.paused);
+    engine.setPause(!engine.paused);
   },
   async setPause(paused: boolean): Promise<void> {
     engine.setPause(paused);
@@ -498,7 +535,8 @@ export const webApi = {
 
 export const webEvents = {
   playback: async (cb: (p: Playback) => void) => bus.on("playback", cb),
-  trackUpdated: async (_cb: (u: never) => void) => () => {},
+  /** Live rooms: a subtitle track gained lines, or a new one started. */
+  trackUpdated: async (cb: (u: TrackUpdate) => void) => bus.on("track-updated", cb),
   audioTracks: async (_cb: (u: never) => void) => () => {},
   matchProgress: async (_cb: (f: number) => void) => () => {},
   dictionaryProgress: async (_cb: (f: number | null) => void) => () => {},

@@ -115,7 +115,7 @@ export function PlayerChrome({
           },
         ]
       : []),
-    ...(isFeatureVisible(features, "speed")
+    ...(isFeatureVisible(features, "speed") && !p.live
       ? [
           {
             label: `${t("speed")}: ${speedLabel(p.speed)}`,
@@ -271,7 +271,7 @@ export function PlayerChrome({
         style={{ backgroundImage: "var(--beyt-chrome-bottom-bg)" }}
       >
         <div className={disabled}>
-          {isFeatureVisible(features, "seekBar") && (
+          {isFeatureVisible(features, "seekBar") && !p.live && (
             <div dir="ltr" className="px-2 sm:px-1">
               <SeekBar
                 time={time}
@@ -297,7 +297,8 @@ export function PlayerChrome({
                 className={plain}
               />
             )}
-            {isFeatureVisible(features, "time") && (
+            {p.live && <LiveBadge paused={p.paused} />}
+            {isFeatureVisible(features, "time") && !p.live && (
               <span
                 className={cx(
                   "beyt-time-label ms-1 min-w-0 truncate whitespace-nowrap text-sm tabular-nums text-zinc-200 sm:ms-2",
@@ -313,7 +314,7 @@ export function PlayerChrome({
             {/* Both work on the selected subtitle track's lines. */}
             {player.selectedView() && (
               <>
-                {isFeatureVisible(features, "autoPause") && (
+                {isFeatureVisible(features, "autoPause") && !p.live && (
                   <Button
                     icon="pi pi-stopwatch"
                     rounded
@@ -439,7 +440,7 @@ export function PlayerChrome({
                     className={quality.currentLevel !== -1 ? size : plain}
                   />
                 )}
-                {isFeatureVisible(features, "speed") && (
+                {isFeatureVisible(features, "speed") && !p.live && (
                   <Button
                     icon="pi pi-gauge"
                     rounded
@@ -532,5 +533,22 @@ export function PlayerChrome({
         </div>
       </div>
     </>
+  );
+}
+
+/** Stands in for the time and seek bar in a live room. Paused, it shows that
+ *  playing again catches up with what is happening now. */
+function LiveBadge({ paused }: { paused: boolean }) {
+  return (
+    <span
+      className={cx(
+        "beyt-live-badge ms-1 inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-bold tracking-wide sm:ms-2",
+        paused ? "bg-white/15 text-zinc-200" : "bg-red-600 text-white",
+      )}
+      title={paused ? t("liveBehind") : undefined}
+    >
+      <span className={cx("size-1.5 rounded-full", paused ? "bg-zinc-300" : "animate-pulse bg-white")} aria-hidden />
+      {t("live")}
+    </span>
   );
 }

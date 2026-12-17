@@ -3,6 +3,29 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.38.0 (2026-12-17)
+
+### Added
+
+- Beyt in the browser can join a LiveKit live room and play it. Use **Join
+  live room** in the library and paste the server address and the access token
+  from the host. If your Beyt server can sign tokens, the room's name is enough.
+  Apps that embed Beyt can open a room straight away with the new `liveRoom`
+  option.
+- When a room has a transcription agent, what people say shows as subtitles
+  while they speak. Each language becomes its own track, so an English
+  transcript and a Persian translation show together like a video's two
+  subtitle tracks. Word lookup, saving lines and the transcript all work.
+- A red LIVE badge takes the place of the time and seek bar. Pausing freezes
+  the picture, and playing again catches up with the stream. Rewinding,
+  skipping and speed changes are turned off, with a short note saying why.
+- While nobody is sharing yet, the player says it is waiting for the stream to
+  start. Rooms with sound only show who is speaking. A dropped connection shows
+  that it is reconnecting, and when the room ends you can join it again. If
+  the browser blocks sound, a **Turn on sound** button appears.
+- The example gateway can hand out watch-only LiveKit tokens (`POST
+  /live/token`) once you add your LiveKit project to its config.
+
 ## 0.37.3 (2026-12-15)
 
 ### Fixed

@@ -203,6 +203,8 @@ export function App({
     try {
       const media = await player.open(path, startAt);
       setScreen("player");
+      // A live room has no folder to come back to.
+      if (media.live) return;
       setLastFolder((prev) => {
         if (prev !== media.folder) void api.setAppSetting("lastFolder", media.folder);
         return media.folder;
@@ -211,6 +213,12 @@ export function App({
       toast(String(e), 5000);
       setScreen((s) => (s === "loading" ? "library" : s));
     }
+  }, []);
+
+  /** Joins a live room from the library's dialog, which shows any error itself. */
+  const joinLive = useCallback(async (path: string) => {
+    await player.open(path);
+    setScreen("player");
   }, []);
 
   const backToLibrary = useCallback(async () => {
@@ -619,6 +627,11 @@ export function App({
         if (count === 2) runAction("togglePause");
         return;
       }
+      // A live room can't skip; the action itself says so.
+      if (player.media?.live) {
+        if (count === 2) runAction(zone === "back" ? "seekBack" : "seekForward");
+        return;
+      }
       if (!runAction(zone === "back" ? "seekBack" : "seekForward")) return;
       const icon = zone === "back" ? "pi pi-angle-double-left" : "pi pi-angle-double-right";
       flash({ icon, text: `${getSettings().seekStep * (count - 1)}`, at: zone });
@@ -637,7 +650,7 @@ export function App({
     },
     scrub: (phase, seconds) => {
       const g = gesture.current;
-      if (!isFeatureEnabled(features, "seekBar")) {
+      if (!isFeatureEnabled(features, "seekBar") || player.media?.live) {
         g.scrubFrom = null;
         return;
       }
@@ -667,7 +680,7 @@ export function App({
       const g = gesture.current;
       if (active) {
         if (locked) return showLocked();
-        if (!isFeatureEnabled(features, "speed")) return;
+        if (!isFeatureEnabled(features, "speed") || player.media?.live) return;
         const now = clock.snapshot();
         if (now.paused) return;
         g.holding = true;
@@ -869,6 +882,7 @@ export function App({
           ref={libraryRef}
           folder={lastFolder}
           onPlay={(path) => void play(path)}
+          onJoinLive={joinLive}
           onHelp={() => setHelpOpen(true)}
           onSettings={() => openSettings()}
         />

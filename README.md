@@ -154,6 +154,32 @@ Developers can selectively show or hide any player control or feature by passing
 />
 ```
 
+### Live rooms (LiveKit)
+
+Beyt in the browser can join a [LiveKit](https://docs.livekit.io/transport/)
+room and play it live. Live transcriptions from LiveKit agents (the
+`lk.transcription` text streams) become subtitle tracks that fill in as people
+speak, one per speaker and script. A room with an English transcriber and a
+Persian translator shows both at once, and word lookup, saving lines and the
+transcript work as they do for a video. Pausing freezes the picture; playing
+again catches up with the stream.
+
+```tsx
+<Beyt
+  liveRoom={{
+    url: "wss://my-project.livekit.cloud",
+    token: () => fetch("/api/livekit-token").then((r) => r.text()), // or a token string
+    title: "Persian class",   // defaults to the room's name
+  }}
+/>
+```
+
+Without `liveRoom`, the library has a **Join live room** button (hide it with
+`features={{ liveRooms: false }}`). Viewers paste a server address and an
+access token, or just type a room name when the connected `server` signs tokens
+(`POST /live/token`, built into the example gateway). Live rooms need WebRTC
+in the page, so the desktop and Android apps don't have them yet.
+
 Browsers play MP4 and WebM; embedded subtitle tracks, the offline dictionary and
 subtitle matching need the desktop app. To browse videos on FTP, SFTP, WebDAV or
 cloud storage, and to keep history and saved words on a server, pass `sources`

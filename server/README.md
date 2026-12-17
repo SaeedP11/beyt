@@ -47,6 +47,11 @@ The source `id` in the page must match the `id` in the gateway's config.
   in `data/state.json` (written atomically).
 - **Rename and delete** of videos on the FTP server, only with
   `"allowWrite": true`. Off by default.
+- **Live rooms:** with a `"livekit"` section (`url`, `apiKey`, `apiSecret`,
+  optional `ttl` in seconds), `POST /live/token` signs a token that can watch
+  and listen to a room but not publish anything into it. Viewers then join a
+  live room in Beyt by its name alone. Without it, the route answers
+  404 `live-off` and Beyt asks for a server address and token instead.
 - **Not built in:** dictionary, subtitle matching, file info and thumbnails
   answer 404/501, and Beyt falls back to its in-browser behavior.
 
@@ -56,6 +61,8 @@ The source `id` in the page must match the `id` in the gateway's config.
   one. Only `/content` also accepts `?token=` (a video element can't send
   headers), so that token can end up in logs and the browser's history. For
   anything public, issue short-lived signed URLs instead.
+- Anyone with the gateway token can get a viewer token for any room on the
+  LiveKit project. Use a LiveKit project (or API key) meant for viewers.
 - It serves plain HTTP on `127.0.0.1`. Put it behind HTTPS (a reverse proxy)
   before exposing it, and set `allowOrigin` to your app's origin, not `*`.
 - FTP credentials live in `gateway.config.json` (git-ignored). Plain FTP sends

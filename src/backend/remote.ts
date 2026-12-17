@@ -8,6 +8,7 @@
 // docs/BACKEND_API.md lists each method's HTTP route.
 
 import type { Candidate, FileInfo, Lookup, VocabItem } from "../types";
+import { setLiveTokenSource } from "./live";
 import { webApi } from "./web";
 import { store, type Data, type StoreSink, type Watch } from "./store";
 
@@ -32,6 +33,9 @@ export interface BeytServer extends Partial<StoreSink> {
   trashVideo?(path: string, subtitles: boolean): Promise<void>;
   /** GET /files/thumbnail?path=&at= : a URL of a JPEG. */
   thumbnail?(path: string, at: number | null): Promise<string>;
+  /** POST /live/token: a LiveKit server address and a token to watch `room`.
+   *  With it, viewers join a live room by its name alone. Rejects with "live-off" if not set up. */
+  liveToken?(room: string): Promise<{ url: string; token: string }>;
 }
 
 export interface HttpServerOptions {
@@ -89,6 +93,7 @@ export function httpServer(opts: HttpServerOptions): Required<BeytServer> {
     trashVideo: (path, subtitles) => call<void>("POST", "/files/trash", { path, subtitles }),
     thumbnail: async (path, at) =>
       (await call<{ url: string }>("GET", `/files/thumbnail?path=${enc(path)}${at == null ? "" : `&at=${at}`}`)).url,
+    liveToken: (room) => call<{ url: string; token: string }>("POST", "/live/token", { room }),
   };
 }
 
@@ -116,6 +121,7 @@ async function attach(server: BeytServer, onError?: (e: Error) => void): Promise
   route("renameVideo", server.renameVideo);
   route("trashVideo", server.trashVideo);
   route("thumbnail", server.thumbnail);
+  if (server.liveToken) setLiveTokenSource(server.liveToken.bind(server));
   if (server.fileInfo) {
     const local = webApi.fileInfo;
     const remote = server.fileInfo;

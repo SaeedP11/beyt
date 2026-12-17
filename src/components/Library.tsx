@@ -8,7 +8,7 @@ import type { MenuItem, MenuItemOptions } from "primereact/menuitem";
 import { TabPanel, TabView } from "primereact/tabview";
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 
-import { api, isAndroid } from "../api";
+import { api, isAndroid, isTauri } from "../api";
 import { isFeatureDisabled, isFeatureVisible } from "../features";
 import { useHardKeyboard } from "../hooks";
 import { getLang, t } from "../i18n";
@@ -18,6 +18,7 @@ import { sheetEdge } from "../sheet";
 import type { Folder, FolderEntry, Recent } from "../types";
 import { toast } from "../ui";
 import { useBeytUi } from "../uiConfig";
+import { LiveJoinDialog } from "./LiveJoinDialog";
 import { PopupMenu, type PopupMenuHandle } from "./SheetMenu";
 import { VocabularyView } from "./VocabularyView";
 
@@ -203,6 +204,8 @@ function menuRow(label: string, icon: string, keys: string | undefined, command:
 interface Props {
   folder: string | null;
   onPlay: (path: string) => void;
+  /** Opens a live room; rejects with a message for the join dialog. */
+  onJoinLive: (path: string) => Promise<void>;
   onHelp: () => void;
   onSettings: () => void;
 }
@@ -212,7 +215,7 @@ export interface LibraryHandle {
 }
 
 export const Library = forwardRef<LibraryHandle, Props>(function Library(
-  { folder: initialFolder, onPlay, onHelp, onSettings }: Props,
+  { folder: initialFolder, onPlay, onJoinLive, onHelp, onSettings }: Props,
   ref,
 ) {
   const [recent, setRecent] = useState<Recent[]>([]);
@@ -232,6 +235,9 @@ export const Library = forwardRef<LibraryHandle, Props>(function Library(
   const [switched, setSwitched] = useState(false);
   const keyboard = useHardKeyboard();
   const { features } = useBeytUi();
+  const [joinOpen, setJoinOpen] = useState(false);
+  // WebRTC plays in the page's own <video>, which only the browser build has.
+  const showLive = !isTauri && isFeatureVisible(features, "liveRooms");
   const scroller = useRef<HTMLDivElement>(null);
   const showTab = useCallback((next: number) => {
     if (next === lastTab) return;
@@ -555,6 +561,17 @@ export const Library = forwardRef<LibraryHandle, Props>(function Library(
           </div>
           {!isAndroid && (
             <div className="col-span-2 row-start-2 grid grid-cols-2 gap-2 sm:ms-auto sm:flex">
+              {showLive && (
+                <Button
+                  icon="pi pi-wifi"
+                  label={t("joinLive")}
+                  outlined
+                  severity="secondary"
+                  disabled={isFeatureDisabled(features, "liveRooms")}
+                  className="order-last col-span-2 justify-center whitespace-nowrap"
+                  onClick={() => setJoinOpen(true)}
+                />
+              )}
               <Button
                 icon="pi pi-play"
                 label={t("openFile")}
@@ -623,6 +640,7 @@ export const Library = forwardRef<LibraryHandle, Props>(function Library(
       </div>
       {isAndroid && <BottomNav pages={pages} active={tab} onChange={showTab} />}
 
+      {showLive && <LiveJoinDialog visible={joinOpen} onHide={() => setJoinOpen(false)} onJoin={onJoinLive} />}
       <PopupMenu ref={menu} model={menuModel} title={menuTitle} className="min-w-64" onHide={() => setMenuFor(null)} />
       <ContextMenu
         ref={contextMenu}

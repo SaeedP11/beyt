@@ -7,6 +7,7 @@ import { createServer } from "node:http";
 import { extname, posix } from "node:path";
 
 import { httpError, listDir, pipeRange, removeFile, renameFile, sizeOf } from "./ftp.mjs";
+import { validRoom, viewerToken } from "./livekit.mjs";
 import { openState } from "./state.mjs";
 
 const TYPES = {
@@ -187,6 +188,13 @@ export async function createGateway(config) {
       }
       delete d.watch[body.path];
       return saved(res);
+    }
+
+    // A watch-only LiveKit token, so viewers join a live room by its name.
+    if (route === "/live/token" && m === "POST") {
+      if (!config.livekit) throw httpError(404, "live-off");
+      if (!validRoom(body?.room)) throw httpError(400, "bad-room");
+      return send(res, 200, { url: config.livekit.url, token: viewerToken(config.livekit, body.room.trim()) });
     }
 
     // Not built into the reference gateway: Beyt falls back to its own behavior.

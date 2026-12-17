@@ -10,6 +10,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { App } from "./App";
+import { registerLiveRoom, type LiveRoom } from "./backend/live";
 import { connectServer, type BeytServer } from "./backend/remote";
 import { mountSource, type FileSource } from "./backend/sources";
 import { CrashScreen } from "./components/CrashScreen";
@@ -42,6 +43,9 @@ export interface BeytOptions {
   initialFile?: string;
   /** Seconds to start `initialFile` at, e.g. the position your own watch history saved. Beats the position Beyt saved itself. */
   initialPosition?: number;
+  /** A LiveKit room to join as soon as Beyt opens, instead of `initialFile`.
+   *  Its live transcriptions show as subtitles. See https://docs.livekit.io/transport/. */
+  liveRoom?: LiveRoom;
   /** Callback when the user closes or exits the player */
   onClose?: () => void;
   /** Heartbeat progress callback (seconds, duration) */
@@ -85,6 +89,8 @@ let pendingStop: ReturnType<typeof setTimeout> | null = null;
  *  it fills it. */
 export function Beyt(options: BeytOptions = {}) {
   const [ready, setReady] = useState(!options.server);
+  // Registered once, so a re-render doesn't join the room again under a new path.
+  const [livePath] = useState(() => (options.liveRoom && !options.initialFile ? registerLiveRoom(options.liveRoom) : undefined));
 
   const effectiveTheme = options.theme && options.theme !== "auto" ? options.theme : undefined;
   const effectiveColor = options.color;
@@ -221,7 +227,7 @@ export function Beyt(options: BeytOptions = {}) {
           <CrashScreen>
             <BeytUiProvider classNames={options.classNames} features={options.features ?? options.playerFeatures}>
               <App
-                initialFile={options.initialFile}
+                initialFile={options.initialFile ?? livePath}
                 initialPosition={options.initialPosition}
                 onClose={options.onClose}
                 onProgress={options.onProgress}
@@ -267,6 +273,7 @@ export { httpFileSource, mountSource, unmountSource } from "./backend/sources";
 export type { FileSource, HttpFileSourceOptions, RemoteEntry } from "./backend/sources";
 export { httpServer } from "./backend/remote";
 export type { BeytServer, BeytState, HttpServerOptions } from "./backend/remote";
+export type { LiveRoom } from "./backend/live";
 export type { Watch as BeytWatch } from "./backend/store";
 export type { PlayerFeatures, BeytFeatures, FeatureState, ResolvedFeatureState } from "./types";
 export type { Action } from "./keymap";

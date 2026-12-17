@@ -24,6 +24,11 @@ export function normalize(config) {
     if (!s.host) throw new Error(`Source "${s.id}" needs a host.`);
     ids.add(s.id);
   }
+  const lk = config.livekit;
+  if (lk) {
+    if (!/^(wss?|https?):\/\//.test(lk.url ?? "")) throw new Error('"livekit.url" must be the server address, like wss://my-project.livekit.cloud.');
+    if (!lk.apiKey || !lk.apiSecret) throw new Error('"livekit" needs "apiKey" and "apiSecret" to sign viewer tokens.');
+  }
   return {
     port: 8787,
     host: "127.0.0.1",

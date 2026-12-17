@@ -11,7 +11,9 @@ export interface Cue {
 
 export type TrackSource =
   | { kind: "file"; path: string }
-  | { kind: "embedded"; stream: number; sid: number; codec: string; forced: boolean; default: boolean };
+  | { kind: "embedded"; stream: number; sid: number; codec: string; forced: boolean; default: boolean }
+  /** Live transcription from a LiveKit room, by the participant who is speaking. */
+  | { kind: "live"; participant: string };
 
 export type TrackStatus = "ready" | "loading" | "image" | "failed";
 
@@ -41,6 +43,8 @@ export interface Media {
   tracks: Track[];
   resumedAt: number | null;
   series: SeriesSettings | null;
+  /** A LiveKit room: no timeline, and subtitle tracks arrive as people speak. */
+  live?: boolean;
 }
 
 export interface TrackUpdate {
@@ -64,6 +68,8 @@ export interface Playback {
   buffering?: boolean;
   /** Ready downloaded/buffered time ranges in seconds, when supported by the backend/media. */
   buffered?: BufferedRange[];
+  /** A live room: there is nothing to seek to, and `duration` is 0. */
+  live?: boolean;
 }
 
 export interface FolderEntry {
@@ -382,6 +388,8 @@ export interface PlayerFeatures {
   gestures?: FeatureState;
   /** "Up Next" episode countdown card. Default: true */
   upNext?: FeatureState;
+  /** "Join live room" button in the library, for LiveKit rooms (browser build only). Default: true */
+  liveRooms?: FeatureState;
 }
 
 export type BeytFeatures = PlayerFeatures;

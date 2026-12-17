@@ -236,9 +236,26 @@ export class Player {
   onTrackUpdated(u: TrackUpdate): void {
     if (!this.media || u.path !== this.media.path) return;
     const view = this.views.find((v) => v.track.id === u.track.id);
-    if (!view) return;
-    view.setTrack(u.track);
+    const at = this.media.tracks.findIndex((tr) => tr.id === u.track.id);
+    if (at >= 0) this.media.tracks[at] = u.track;
+    if (view) {
+      view.setTrack(u.track);
+    } else if (this.media.live) {
+      // A live room's tracks start when someone is first heard in a new language.
+      this.media.tracks.push(u.track);
+      this.views.push(new TrackView(u.track, { ...defaultStyle(u.track), ...this.media.series?.tracks?.[u.track.key] }));
+      if (this.textViews().length === 1) this.selected = 0;
+    } else {
+      return;
+    }
     this.changed();
+  }
+
+  /** A live room has no timeline: says so instead of seeking. Returns whether it is one. */
+  private liveRefuses(): boolean {
+    if (!this.media?.live) return false;
+    toast(t("liveCantSeek"));
+    return true;
   }
 
   async addSubtitle(path: string): Promise<void> {
@@ -400,6 +417,7 @@ export class Player {
   // ---------- auto-pause ----------
 
   toggleAutoPause(): void {
+    if (this.liveRefuses()) return;
     // It pauses at the end of the selected track's lines, so it needs one.
     if (!this.selectedView()) {
       toast(t("autoPauseNeedsTrack"));
@@ -540,6 +558,7 @@ export class Player {
   }
 
   seekTo(time: number): void {
+    if (this.liveRefuses()) return;
     const target = Math.max(0, time);
     clock.jump(target);
     void api.seekAbsolute(target);
@@ -589,6 +608,12 @@ export class Player {
         break;
       case "speedUp":
       case "speedDown":
+      case "speedReset":
+        if (this.liveRefuses()) break;
+        if (action === "speedReset") {
+          void api.setMpvOption("speed", "1").then(() => toast(t("speedToast", { n: "1.0" })));
+          break;
+        }
         void api
           .adjustProperty("speed", action === "speedUp" ? 0.1 : -0.1)
           .then((n) => toast(t("speedToast", { n: n.toFixed(2).replace(/0$/, "") })));
@@ -598,9 +623,6 @@ export class Player {
         break;
       case "cycleAudio":
         this.cycleAudio();
-        break;
-      case "speedReset":
-        void api.setMpvOption("speed", "1").then(() => toast(t("speedToast", { n: "1.0" })));
         break;
       case "prevLine":
         this.jumpLine(-1);

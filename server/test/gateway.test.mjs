@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import FtpSrv from "ftp-srv";
 
+import { createHmac } from "node:crypto";
+
 import { normalize } from "../src/config.mjs";
 import { parseRange, createGateway } from "../src/server.mjs";
 
@@ -136,4 +138,34 @@ test("writes are refused unless enabled", async () => {
   });
   ro.close();
   assert.equal(res.status, 403);
+});
+
+test("signs watch-only LiveKit tokens when set up", async () => {
+  const livekit = { url: "wss://lk.example.com", apiKey: "APIkey", apiSecret: "secret-0123456789" };
+  assert.throws(() => normalize({ token: TOKEN, livekit: { url: "lk.example.com", apiKey: "k", apiSecret: "s" } }), /livekit.url/);
+  const lk = await createGateway(normalize({ token: TOKEN, dataDir: data, livekit }));
+  await new Promise((r) => lk.listen(0, "127.0.0.1", r));
+  const post = (url, room) =>
+    fetch(`${url}/live/token`, {
+      method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ room }),
+    });
+  const res = await post(`http://127.0.0.1:${lk.address().port}/beyt/v1`, " Persian class ");
+  const bad = await post(`http://127.0.0.1:${lk.address().port}/beyt/v1`, "");
+  lk.close();
+
+  assert.equal(res.status, 200);
+  const { url, token } = await res.json();
+  assert.equal(url, livekit.url);
+  const [h, c, sig] = token.split(".");
+  assert.equal(sig, createHmac("sha256", livekit.apiSecret).update(`${h}.${c}`).digest("base64url"));
+  const claims = JSON.parse(Buffer.from(c, "base64url").toString());
+  assert.equal(claims.iss, "APIkey");
+  assert.ok(claims.exp > claims.nbf);
+  assert.deepEqual(claims.video, { room: "Persian class", roomJoin: true, canSubscribe: true, canPublish: false, canPublishData: false });
+  assert.equal(bad.status, 400);
+
+  // Not set up: Beyt is told so and falls back to asking for a token.
+  const off = await post(base, "Persian class");
+  assert.equal(off.status, 404);
+  assert.deepEqual(await off.json(), { error: "live-off" });
 });

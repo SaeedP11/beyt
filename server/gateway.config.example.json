@@ -5,6 +5,11 @@
   "dataDir": "./data",
   "allowOrigin": "https://your-app.example.com",
   "allowWrite": false,
+  "livekit": {
+    "url": "wss://my-project.livekit.cloud",
+    "apiKey": "APIxxxxxxxxxxxx",
+    "apiSecret": "your-livekit-api-secret"
+  },
   "sources": [
     {
       "id": "home-nas",

@@ -107,6 +107,7 @@ browser.
 | `POST /files/rename` | rename a video | `{ path, name }` → `{ path }`; 409 `{ "error": "name-taken" }` |
 | `POST /files/trash` | delete a video | `{ path, subtitles }` |
 | `GET /files/thumbnail?path=&at=` | a frame | → `{ url }` |
+| `POST /live/token` | a watch-only LiveKit token, so viewers join a live room by name | `{ room }` → `{ url, token }`; 404 `{ "error": "live-off" }` if not set up |
 
 All shapes are TypeScript types in `src/types.ts` (`Lookup`, `Candidate`,
 `FileInfo`, `SeriesSettings`, `VocabItem`) and `BeytServer` / `BeytState` in
