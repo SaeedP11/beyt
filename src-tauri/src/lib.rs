@@ -960,6 +960,15 @@ fn reload_if_page_dies(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// Tells the page it runs on this core before any script loads (`isTauri` in src/api.ts).
+/// Another Tauri app that embeds Beyt as a package lacks it, so Beyt stays on its web
+/// backend there instead of calling commands that app doesn't have.
+fn core_marker() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("beyt-core")
+        .js_init_script("window.__BEYT_CORE__ = true;")
+        .build()
+}
+
 pub fn run() {
     let cli_file = std::env::args_os().nth(1).map(PathBuf::from);
 
@@ -968,7 +977,9 @@ pub fn run() {
         std::process::exit(1);
     });
 
-    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(core_marker());
     // Android's video player, in PlayerPlugin.kt.
     #[cfg(target_os = "android")]
     let builder = builder.plugin(player::plugin());

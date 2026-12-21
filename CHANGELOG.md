@@ -3,6 +3,15 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.38.1 (2026-12-20)
+
+### Fixed
+
+- Beyt embedded in another Tauri app (such as an Android app built around the
+  package) plays videos again. It used to take that app for Beyt's own and look
+  for a native player that wasn't there, so nothing appeared; it now plays in
+  the page as it does in a browser.
+
 ## 0.38.0 (2026-12-17)
 
 ### Added
