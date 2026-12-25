@@ -2,12 +2,14 @@
 // built on an HTML5 <video>, the File APIs and localStorage. It runs Beyt in a
 // plain web page, and is what other apps get when they embed Beyt as a package.
 //
-// Not available in a browser: embedded subtitle tracks and extra audio tracks
-// (they need ffmpeg), subtitle matching against the soundtrack, the offline
+// Not available in a browser: embedded subtitle tracks and a file's extra audio
+// tracks (they need ffmpeg; an HLS stream's languages do work), subtitle matching against the soundtrack, the offline
 // dictionary, renaming and trashing files, and clips on vocabulary cards.
 
 import type {
   AnkiResult,
+  AudioTrack,
+  AudioUpdate,
   Candidate,
   FileInfo,
   Folder,
@@ -249,6 +251,8 @@ export const webApi = {
       throw new Error(`not a video: ${media.name}`);
     }
     savePosition();
+    // Events of the video being loaded are not about the previous one.
+    current = null;
 
     const w = store.watchState(path);
     // A position the host app asks for beats the one saved here, and applies even with resume turned off
@@ -451,8 +455,10 @@ export const webApi = {
   },
   // Picture-based subtitles come only from video files, which a browser can't read.
   setMpvSubtitle: async (_sid: number | null): Promise<void> => {},
-  audioTracks: async () => [],
-  selectAudio: (_id: number): Promise<void> => unsupported("Choosing an audio track"),
+  audioTracks: async (): Promise<AudioTrack[]> => engine.audioTracks(),
+  async selectAudio(id: number): Promise<void> {
+    engine.selectAudio(id);
+  },
   addAudio: (_path: string): Promise<void> => unsupported("Adding an audio file"),
   removeAudio: (_id: number): Promise<void> => unsupported("Removing an audio file"),
   async setAspect(aspect: Parameters<typeof engine.setAspect>[0]): Promise<void> {
@@ -537,7 +543,10 @@ export const webEvents = {
   playback: async (cb: (p: Playback) => void) => bus.on("playback", cb),
   /** Live rooms: a subtitle track gained lines, or a new one started. */
   trackUpdated: async (cb: (u: TrackUpdate) => void) => bus.on("track-updated", cb),
-  audioTracks: async (_cb: (u: never) => void) => () => {},
+  audioTracks: async (cb: (u: AudioUpdate) => void) =>
+    bus.on<AudioTrack[]>("audio-tracks", (tracks) => {
+      if (current) cb({ path: current.path, tracks });
+    }),
   matchProgress: async (_cb: (f: number) => void) => () => {},
   dictionaryProgress: async (_cb: (f: number | null) => void) => () => {},
   hardKeyboard: async (_cb: (attached: boolean) => void) => () => {},

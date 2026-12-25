@@ -3,6 +3,15 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.39.0 (2026-12-25)
+
+### Added
+
+- In the browser, a stream with several audio languages (HLS) can be switched
+  between them, from the player's audio button, the right-click menu or the
+  `#` key. The choice is remembered for the rest of the series, as on the
+  desktop.
+
 ## 0.38.1 (2026-12-20)
 
 ### Fixed

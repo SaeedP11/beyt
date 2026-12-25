@@ -2,7 +2,7 @@
 // `playback` events the Rust core sends, so the overlay and the controls
 // behave identically.
 
-import type { Aspect, BufferedRange, Playback } from "../types";
+import type { Aspect, AudioTrack, BufferedRange, Playback } from "../types";
 
 type Listener<T> = (payload: T) => void;
 
@@ -52,6 +52,28 @@ interface HlsInstance {
   on: (event: string, listener: (event: string, data: Record<string, unknown>) => void) => void;
   levels: Array<{ height?: number; width?: number; bitrate?: number; name?: string }>;
   currentLevel: number;
+  audioTracks?: HlsAudioTrack[];
+  /** The playing track's place in `audioTracks`. */
+  audioTrack: number;
+}
+
+interface HlsAudioTrack {
+  name?: string;
+  lang?: string;
+  default?: boolean;
+  audioCodec?: string;
+}
+
+/** What a stream's track name says besides its language: "English (commentary)" → "commentary". */
+function audioDetail(name: string, lang: string): string {
+  let language = lang;
+  try {
+    language = new Intl.DisplayNames(["en"], { type: "language" }).of(lang) ?? lang;
+  } catch {
+    // Not a language code: the name stays whole.
+  }
+  const rest = name.toLowerCase().startsWith(language.toLowerCase()) ? name.slice(language.length).trim() : name.trim();
+  return /^\((.*)\)$/.exec(rest)?.[1] ?? rest;
 }
 
 class Engine {
@@ -164,6 +186,31 @@ class Engine {
     this.setQualityState({ ...this.qualityState, currentLevel: levelIndex });
   }
 
+  /** The languages of an HLS stream; empty when it has only one. */
+  audioTracks(): AudioTrack[] {
+    const hls = this.hls;
+    return (hls?.audioTracks ?? []).map((a, id) => {
+      const lang = a.lang || "und";
+      return {
+        id,
+        lang,
+        detail: audioDetail(a.name ?? "", lang),
+        codec: a.audioCodec ?? null,
+        channels: null,
+        default: a.default ?? false,
+        selected: id === hls!.audioTrack,
+        supported: true,
+        file: null,
+        added: false,
+      };
+    });
+  }
+
+  selectAudio(id: number): void {
+    if (!this.hls?.audioTracks?.[id]) throw new Error("no such audio track");
+    this.hls.audioTrack = id;
+  }
+
   private setQualityState(next: HlsQualityState): void {
     this.qualityState = next;
     for (const fn of this.qualityListeners) fn();
@@ -242,6 +289,11 @@ class Engine {
           this.setQualityState({ ...this.qualityState, activeLevel: level });
         }
       });
+      const audioChanged = () => {
+        if (this.hls === hls) bus.emit("audio-tracks", this.audioTracks());
+      };
+      hls.on(HlsClass.Events?.AUDIO_TRACKS_UPDATED ?? "hlsAudioTracksUpdated", audioChanged);
+      hls.on(HlsClass.Events?.AUDIO_TRACK_SWITCHED ?? "hlsAudioTrackSwitched", audioChanged);
       hls.loadSource(media.url);
       hls.attachMedia(v);
     } else {
