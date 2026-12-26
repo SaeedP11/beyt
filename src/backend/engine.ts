@@ -3,6 +3,7 @@
 // behave identically.
 
 import type { Aspect, AudioTrack, BufferedRange, Playback } from "../types";
+import { expectedSpeed, levelForSpeed, onNetworkChange, rememberSpeed } from "./network-speed";
 
 type Listener<T> = (payload: T) => void;
 
@@ -52,6 +53,16 @@ interface HlsInstance {
   on: (event: string, listener: (event: string, data: Record<string, unknown>) => void) => void;
   levels: Array<{ height?: number; width?: number; bitrate?: number; name?: string }>;
   currentLevel: number;
+  /** Quality of what loads next; -1 = automatic. Does not interrupt the picture. */
+  nextLevel: number;
+  /** Quality of the first part to load. */
+  startLevel: number;
+  /** Where automatic quality falls back to when no quality fits the speed. */
+  firstLevel: number;
+  /** Measured speed in bits per second. Setting it starts the measurement over from that value. */
+  bandwidthEstimate: number;
+  /** What `bandwidthEstimate` says until something has been measured. */
+  readonly abrEwmaDefaultEstimate: number;
   audioTracks?: HlsAudioTrack[];
   /** The playing track's place in `audioTracks`. */
   audioTrack: number;
@@ -79,6 +90,7 @@ function audioDetail(name: string, lang: string): string {
 class Engine {
   readonly video: HTMLVideoElement;
   private hls: HlsInstance | null = null;
+  private stopNetworkWatch: (() => void) | null = null;
   private objectUrl: string | null = null;
   private releaseUrl: (() => void) | null = null;
   private brightness = 100;
@@ -182,7 +194,8 @@ class Engine {
 
   setQuality(levelIndex: number): void {
     if (!this.hls) return;
-    this.hls.currentLevel = levelIndex;
+    // Not `currentLevel`: that throws away what is buffered and stops the picture.
+    this.hls.nextLevel = levelIndex;
     this.setQualityState({ ...this.qualityState, currentLevel: levelIndex });
   }
 
@@ -265,8 +278,17 @@ class Engine {
     const HlsClass = typeof window !== "undefined" ? (window as any).Hls : null;
 
     if (isM3u8 && HlsClass && typeof HlsClass.isSupported === "function" && HlsClass.isSupported()) {
-      const hls: HlsInstance = new HlsClass({ enableWorker: true, lowLatencyMode: true });
+      const speed = expectedSpeed();
+      const hls: HlsInstance = new HlsClass({
+        enableWorker: true,
+        lowLatencyMode: true,
+        ...(speed && { abrEwmaDefaultEstimate: speed }),
+      });
       this.hls = hls;
+      this.stopNetworkWatch = onNetworkChange(() => {
+        const next = expectedSpeed();
+        if (next) hls.bandwidthEstimate = next;
+      });
       const manifestEvent = HlsClass.Events?.MANIFEST_PARSED ?? "hlsManifestParsed";
       const levelSwitchedEvent = HlsClass.Events?.LEVEL_SWITCHED ?? "hlsLevelSwitched";
       hls.on(manifestEvent, () => {
@@ -277,6 +299,12 @@ class Engine {
           const label = height > 0 ? `${height}p` : bitrate > 0 ? `${Math.round(bitrate / 1000)} kbps` : `Level ${index + 1}`;
           return { index, height, width, bitrate, label };
         });
+        if (levels.length > 1) {
+          const bitrates = levels.map((l) => l.bitrate);
+          if (speed) hls.startLevel = levelForSpeed(bitrates, speed);
+          // By default this is the playlist's first quality, usually the heaviest.
+          hls.firstLevel = levelForSpeed(bitrates, 0);
+        }
         this.setQualityState({
           levels,
           currentLevel: hls.currentLevel ?? -1,
@@ -288,6 +316,10 @@ class Engine {
         if (this.qualityState.activeLevel !== level) {
           this.setQualityState({ ...this.qualityState, activeLevel: level });
         }
+      });
+      hls.on(HlsClass.Events?.FRAG_BUFFERED ?? "hlsFragBuffered", () => {
+        const measured = hls.bandwidthEstimate;
+        if (measured !== hls.abrEwmaDefaultEstimate) rememberSpeed(measured);
       });
       const audioChanged = () => {
         if (this.hls === hls) bus.emit("audio-tracks", this.audioTracks());
@@ -401,6 +433,8 @@ class Engine {
       this.live = null;
       this.video.srcObject = null;
     }
+    this.stopNetworkWatch?.();
+    this.stopNetworkWatch = null;
     if (this.hls) {
       try {
         this.hls.destroy();

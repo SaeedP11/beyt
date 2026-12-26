@@ -3,6 +3,21 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.40.0 (2026-12-26)
+
+### Added
+
+- In the browser, automatic quality knows how fast your internet is before a
+  stream starts. The speed measured while you watch is remembered on that
+  device, so the next video opens at once in a quality your connection can
+  carry: sharp on a fast one, quick to start on a slow one. On a phone, Wi-Fi
+  and mobile data are remembered separately.
+
+### Fixed
+
+- Choosing another quality, or going back to Auto, no longer stops the picture
+  to load again. The new quality takes over a few seconds later.
+
 ## 0.39.0 (2026-12-25)
 
 ### Added
