@@ -62,6 +62,7 @@ export interface PickedLine {
 }
 
 export function trackLabel(track: Track): string {
+  if (track.title) return track.title;
   const parts = [languageName(track.lang)];
   if (track.detail) parts.push(track.detail);
   return parts.join(" · ");

@@ -13,6 +13,8 @@ import { mountNode, type VDirNode, type VFileNode } from "./vfs";
 export interface RemoteEntry {
   name: string;
   isDir: boolean;
+  /** What viewers read in place of the file name, for a subtitle ("Persian"). `name` stays the unique key. */
+  title?: string;
   /** Bytes. Optional; only shown in file info. */
   size?: number;
 }
@@ -53,6 +55,7 @@ function dirNode(source: FileSource, dir: string, name: string): VDirNode {
         if (e.isDir) return dirNode(source, path, e.name);
         return {
           name: e.name,
+          ...(e.title ? { title: e.title } : {}),
           ...(e.size !== undefined ? { size: e.size } : {}),
           url: async () => source.url(path),
           file: async () => {

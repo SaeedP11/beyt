@@ -25,6 +25,8 @@ export interface Track {
   lang: string;
   /** File name or embedded title. */
   detail: string;
+  /** What the source calls the track. Shown alone, in place of the language and `detail`. */
+  title?: string;
   rtl: boolean;
   source: TrackSource;
   status: TrackStatus;
@@ -75,6 +77,8 @@ export interface Playback {
 export interface FolderEntry {
   path: string;
   name: string;
+  /** Shown in place of `name`. */
+  title?: string;
   isDir: boolean;
   position?: number;
   duration?: number;

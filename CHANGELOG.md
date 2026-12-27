@@ -3,6 +3,14 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.41.0 (2026-12-27)
+
+### Added
+
+- An app that hosts Beyt can give each subtitle of its own source a title
+  (`RemoteEntry.title`). The player shows that title in the subtitle list, the
+  transcript and the file browser, in place of the language and file name.
+
 ## 0.40.0 (2026-12-26)
 
 ### Added

@@ -9,12 +9,16 @@ import { naturalCompare } from "./subtitles";
 
 export interface VEntry {
   name: string;
+  /** Shown in place of `name`. */
+  title?: string;
   path: string;
   isDir: boolean;
 }
 
 interface FileNode {
   name: string;
+  /** Shown in place of `name`. */
+  title?: string;
   file: () => Promise<File>;
   /** Remote files: a URL the <video> streams from, so nothing is downloaded up front. */
   url?: () => Promise<string>;
@@ -217,11 +221,13 @@ export const isKnownRoot = (path: string): boolean => {
   }
 };
 
-export async function getFile(path: string): Promise<File> {
+/** A file with the title its source gives it, before its bytes are read. */
+export async function getFileNode(path: string): Promise<FileNode> {
   const node = await resolve(path);
   if (isDirNode(node)) throw new Error(`not a file: ${path}`);
-  return node.file();
+  return node;
 }
+
 
 export const baseName = (path: string): string => path.split("/").pop() ?? path;
 
@@ -238,7 +244,12 @@ export async function listDir(path: string, wanted: (name: string) => boolean): 
   const base = path.replace(/\/$/, "");
   const entries: VEntry[] = (await node.list())
     .filter((n) => !n.name.startsWith(".") && (isDirNode(n) || wanted(n.name)))
-    .map((n) => ({ name: n.name, path: `${base}/${n.name}`, isDir: isDirNode(n) }));
+    .map((n) => ({
+      name: n.name,
+      path: `${base}/${n.name}`,
+      isDir: isDirNode(n),
+      ...(!isDirNode(n) && n.title ? { title: n.title } : {}),
+    }));
   return entries.sort((a, b) => Number(b.isDir) - Number(a.isDir) || naturalCompare(a.name, b.name));
 }
 

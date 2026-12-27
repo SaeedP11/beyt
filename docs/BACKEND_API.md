@@ -48,6 +48,9 @@ yourself (`list`, `url`, optionally `read`) and pass it in `sources`.
 
 Beyt filters by extension and hides dot files itself; list everything.
 
+A subtitle may also carry `"title": "Persian"`: the player shows it in place of
+the file name. The name still has to be unique in its folder.
+
 ### `GET {base}/content?path=<relative path>`
 
 The file's bytes. **It must honor `Range` requests** (`206 Partial Content`,

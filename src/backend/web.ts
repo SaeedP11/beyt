@@ -27,7 +27,7 @@ import { store } from "./store";
 import {
   baseName,
   folderTitle,
-  getFile,
+  getFileNode,
   getPlayable,
   isKnownRoot,
   restored,
@@ -71,7 +71,9 @@ async function fileTrack(path: string, videoStem: string | undefined): Promise<T
     cues: [],
   };
   try {
-    const loaded = loadSubtitles(new Uint8Array(await (await getFile(path)).arrayBuffer()));
+    const node = await getFileNode(path);
+    if (node.title) track.title = node.title;
+    const loaded = loadSubtitles(new Uint8Array(await (await node.file()).arrayBuffer()));
     track.cues = loaded.cues;
     track.rtl = loaded.rtl;
     // An untagged file: guess from the script.
@@ -140,7 +142,7 @@ async function folderOf(path: string, wanted: (name: string) => boolean, withPro
     parent: parentOf(path),
     entries: entries.map((e) => {
       const w = withProgress && !e.isDir ? store.watchState(e.path) : null;
-      return { path: e.path, name: e.name, isDir: e.isDir, ...(w ? { position: w.position, duration: w.duration } : {}) };
+      return { path: e.path, name: e.name, isDir: e.isDir, ...(e.title ? { title: e.title } : {}), ...(w ? { position: w.position, duration: w.duration } : {}) };
     }),
   };
 }

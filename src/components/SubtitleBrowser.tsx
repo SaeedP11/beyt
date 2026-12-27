@@ -192,7 +192,7 @@ function Row({ entry, icon, onClick, children }: RowProps) {
         className={`min-w-0 flex-1 break-words text-sm ${getLang() === "fa" ? "text-right" : "text-left"}`}
         dir="auto"
       >
-        {entry.name}
+        {entry.title ?? entry.name}
       </span>
       {children}
     </button>
