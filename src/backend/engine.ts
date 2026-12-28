@@ -4,6 +4,7 @@
 
 import type { Aspect, AudioTrack, BufferedRange, Playback } from "../types";
 import { expectedSpeed, levelForSpeed, onNetworkChange, rememberSpeed } from "./network-speed";
+import { qualityLabel } from "./quality-label";
 
 type Listener<T> = (payload: T) => void;
 
@@ -296,7 +297,7 @@ class Engine {
           const height = lvl.height ?? 0;
           const width = lvl.width ?? 0;
           const bitrate = lvl.bitrate ?? 0;
-          const label = height > 0 ? `${height}p` : bitrate > 0 ? `${Math.round(bitrate / 1000)} kbps` : `Level ${index + 1}`;
+          const label = qualityLabel(lvl) ?? (bitrate > 0 ? `${Math.round(bitrate / 1000)} kbps` : `Level ${index + 1}`);
           return { index, height, width, bitrate, label };
         });
         if (levels.length > 1) {

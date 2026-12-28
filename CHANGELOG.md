@@ -3,6 +3,13 @@
 Beyt follows [semantic versioning](https://semver.org). Until 1.0.0, settings
 and the data in `~/.local/share/app.beyt.player/` may change between versions.
 
+## 0.41.1 (2026-12-28)
+
+### Fixed
+
+- The quality menu shows the usual names (480p, 720p, 1080p) for wide films
+  too. It showed the height of the picture, such as 804p for a film in 1080p.
+
 ## 0.41.0 (2026-12-27)
 
 ### Added
