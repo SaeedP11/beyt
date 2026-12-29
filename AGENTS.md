@@ -43,3 +43,9 @@ gives you structural context (callers, dependents, test coverage) that file sear
 3. Use `get_affected_flows_tool` to understand impact.
 4. Use `query_graph_tool` pattern="tests_for" to check coverage.
 <!-- /code-review-graph MCP tools -->
+
+## VPS Rule (Mandatory)
+
+- **Never change or audit files on a VPS.** Do not connect to a server (ssh, scp, rsync or a remote shell) to edit, copy, delete or inspect files, configs, logs or git state there, not even read-only.
+- **Work and test locally**, then commit and push. The VPS is deployed only from pushed commits; nothing is patched on the server.
+- If only the server can answer a question, ask the user to run the command and share the output.
